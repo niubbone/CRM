@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.75.2';
+export const VERSION = '4.75.3';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.75.3",
+    date: "30/11/2026",
+    type: "feature",
+    changes: [ "Licenza K-Tools: scelta dell'edizione con o senza Kleos. Senza Kleos: niente export, ISA solo col questionario, Preventivi compilati a mano, Fogli d'udienza e Parcelle non si attivano. Le licenze emesse mostrano «senza Kleos»" ]
+  },
   {
     version: "4.75.2",
     date: "30/11/2026",

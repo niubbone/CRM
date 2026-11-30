@@ -1651,7 +1651,8 @@ function renderLicenzaCanone(idCanone, scadenza, licenze) {
                     ${l.sospesa ? '<strong style="color:#dc3545;">SOSPESA</strong>: K-Tools in versione di prova'
                       : (l.strumenti.indexOf('*') >= 0 ? '<strong>tutti gli strumenti</strong> (pilota)'
                          + (l.strumenti.length > 1 ? ' + ' + _escControllo(l.strumenti.filter(s => s !== '*').join(', ')) : '')
-                         : _escControllo(l.strumenti.join(', '))) + ` · utenti: ${_escControllo(String(l.utenti))}`} · fino al ${_escControllo(l.scadenza.split('-').reverse().join('/'))}
+                         : _escControllo(l.strumenti.join(', '))) + ` · utenti: ${_escControllo(String(l.utenti))}`
+                         + (l.kleos === false ? ' · <strong style="color:#6f42c1;">senza Kleos</strong>' : '')} · fino al ${_escControllo(l.scadenza.split('-').reverse().join('/'))}
                 </div>
                 <div style="display:flex;gap:6px;flex-shrink:0;">
                     <button class="btn-small" onclick="copiaLicenza(this, '${_escControllo(l.codice)}')"><i class="fas fa-copy"></i> Copia codice</button>
@@ -1669,6 +1670,7 @@ function renderLicenzaCanone(idCanone, scadenza, licenze) {
     const scelto = k => ultima ? ultima.strumenti.indexOf(k) >= 0 || (tuttiOra && LICENZA_FUORI_APERTA.indexOf(k) < 0)
                                : LICENZA_FUORI_APERTA.indexOf(k) < 0;
     const utentiOra = ultima && /^\d+$/.test(String(ultima.utenti)) ? String(ultima.utenti) : '';
+    const senzaKleosOra = !!(ultima && ultima.kleos === false);
     const scelte = LICENZA_STRUMENTI.map(([k, nome]) =>
         `<label style="display:inline-flex;gap:4px;align-items:center;margin-right:10px;font-size:13px;">
             <input type="checkbox" class="lic-str-${idCanone}" value="${k}" ${scelto(k) ? 'checked' : ''}> ${nome}</label>`).join('');
@@ -1681,6 +1683,12 @@ function renderLicenzaCanone(idCanone, scadenza, licenze) {
             <div style="margin-bottom:6px;">${scelte}</div>
             <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-bottom:6px;" title="Gli strumenti attivi li scegli tu in K-Tools (Impostazioni, con l'utente di assistenza), anche quelli futuri, senza nuove licenze. Pseudonimizza va spuntato a parte. Serve K-Tools dal Setup 2026.11.08.">
                 <input type="checkbox" id="lic-tutti-${idCanone}" ${tuttiOra ? 'checked' : ''}> Tutti gli strumenti, anche i futuri (cliente pilota; Pseudonimizza a parte)</label>
+            <div style="font-size:12px;margin-bottom:6px;" title="Senza Kleos: niente export DataSet. ISA solo col questionario, Preventivi compilati a mano; Fogli d'udienza e Parcelle non si attivano.">
+                Edizione:
+                <label style="margin-left:6px;"><input type="radio" name="lic-kleos-${idCanone}" value="1" ${senzaKleosOra ? '' : 'checked'}> con Kleos</label>
+                <label style="margin-left:10px;"><input type="radio" name="lic-kleos-${idCanone}" value="0" ${senzaKleosOra ? 'checked' : ''}> senza Kleos</label>
+                <span style="color:#888;">(senza: ISA solo questionario, Preventivi a mano, niente Fogli d'udienza e Parcelle)</span>
+            </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
                 <label style="font-size:12px;">Utenti attivi (vuoto = senza limite)<br>
                     <input type="number" min="1" id="lic-utenti-${idCanone}" value="${utentiOra}" style="width:110px;"></label>
@@ -1707,6 +1715,7 @@ async function emettiLicenzaCanone(idCanone, scadenza) {
             action: 'emetti_licenza', canone_id: idCanone, strumenti: strumenti.join(','),
             utenti: document.getElementById(`lic-utenti-${idCanone}`).value || '',
             scadenza: document.getElementById(`lic-scad-${idCanone}`).value || '',
+            kleos: (document.querySelector(`input[name="lic-kleos-${idCanone}"]:checked`) || {}).value || '1',
             note: document.getElementById(`lic-note-${idCanone}`).value || ''
         });
         const res = await fetch(`${getAPIUrl()}?${params.toString()}`);
