@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.75.0';
+export const VERSION = '4.75.1';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.75.1",
+    date: "30/11/2026",
+    type: "feature",
+    changes: [ "QODNET > Provvigioni: pulsante «Prospetto» sulle voci scelte, nello stesso schema del prospetto di QODNET (riepilogo pagate/non pagate, documento per documento), da stampare o salvare in PDF e mandare a QODNET per conferma prima di fatturare" ]
+  },
   {
     version: "4.75.0",
     date: "30/11/2026",

@@ -2967,6 +2967,9 @@ function renderQodnetProvvigioni() {
             <button class="btn-small" onclick="selezionaTutteQodnet('pagate')">Scegli le pagate</button>
             <button class="btn-small" onclick="selezionaTutteQodnet('tutte')">Tutte</button>
             <button class="btn-small" onclick="selezionaTutteQodnet('nessuna')">Nessuna</button>
+            <button class="btn-small" id="qodnetBtnProspetto" onclick="prospettoQodnetSelezionate()" title="Prospetto delle voci scelte da mandare a QODNET per conferma (stampa o salva in PDF)">
+                <i class="fas fa-file-pdf"></i> Prospetto
+            </button>
             <button class="btn-small qodnet-btn-fattura" id="qodnetBtnFattura" onclick="fatturaQodnetSelezionate()">
                 <i class="fas fa-file-invoice"></i> Fattura a QODNET…
             </button>
@@ -3072,6 +3075,80 @@ function aggiornaSelezioneQodnet() {
     const tot = scelte.reduce((s, r) => s + (r.provvigione || 0), 0);
     testo.innerHTML = scelte.length ? `Scelte <strong>${scelte.length}</strong> voci · <strong>${euroQodnet(tot)}</strong>` : 'Scegli le voci da fatturare';
     if (btn) btn.disabled = !scelte.length;
+    const btnP = document.getElementById('qodnetBtnProspetto');
+    if (btnP) btnP.disabled = !scelte.length;
+}
+
+/**
+ * Prospetto delle voci scelte, nello stesso schema del «Prospetto unico
+ * provvigioni» di QODNET: si manda a QODNET per conferma prima di fatturare.
+ * Le intestazioni dei documenti («DOC - Cliente - Data: … - Stato: PAGATA»)
+ * sono quelle che il riscontro sa leggere: se QODNET lo rimanda corretto, si
+ * può ricaricare nel Riscontro.
+ */
+function prospettoQodnetSelezionate() {
+    const scelte = qodnetDati.righe.filter(r => qodnetSelezione.has(r.id));
+    if (!scelte.length) return;
+    const tondo = n => Math.round(n * 100) / 100;
+    const docs = righeQodnetPerDocumento(scelte).reverse();
+    const pagate = tondo(scelte.filter(r => r.statoDocumento === 'Pagato').reduce((s, r) => s + (r.provvigione || 0), 0));
+    const totale = tondo(scelte.reduce((s, r) => s + (r.provvigione || 0), 0));
+    const oggi = new Date().toLocaleDateString('it-IT');
+
+    const tabelle = docs.map(d => {
+        const sub = tondo(d.righe.reduce((s, r) => s + (r.provvigione || 0), 0));
+        return `
+  <h2>${escQodnet(d.documento)} - ${escQodnet(d.nomeCliente)} - Data: ${d.data || ''} - Stato: ${d.stato === 'Pagato' ? 'PAGATA' : 'NON PAGATA'}</h2>
+  <table>
+    <thead><tr><th>Servizio</th><th>Periodo</th><th class="right">Imponibile</th><th class="center">%</th><th class="right">Provvigione</th></tr></thead>
+    <tbody>${d.righe.map(r => `
+      <tr><td>${r.quantita > 1 ? r.quantita + ' x ' : ''}${escQodnet(r.prodotto)}${r.dettaglio ? ' - ' + escQodnet(r.dettaglio) : ''}</td>
+          <td>${r.unaTantum ? 'Una tantum' : `${r.inizio} - ${r.fine}`}</td>
+          <td class="right">${r.imponibile === '' ? '-' : euroQodnet(r.imponibile)}</td>
+          <td class="center">${r.percentuale !== '' ? r.percentuale + '%' : ''}</td>
+          <td class="right">${euroQodnet(r.provvigione)}</td></tr>`).join('')}
+    </tbody>
+    <tfoot><tr><td colspan="4">Subtotale</td><td class="right">${euroQodnet(sub)}</td></tr></tfoot>
+  </table>`;
+    }).join('');
+
+    const html = `<!DOCTYPE html>
+<html lang="it"><head><meta charset="UTF-8"><title>Prospetto provvigioni QODNET - ${oggi}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #212529; margin: 28px; font-size: 12px; }
+  h1 { text-align: center; color: #1f4e79; margin: 0 0 4px; font-size: 22px; }
+  .sotto { text-align: center; color: #555; margin-bottom: 18px; }
+  h2 { font-size: 13px; color: #1f4e79; margin: 18px 0 6px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+  th, td { border: 1px solid #c8d3df; padding: 5px 7px; text-align: left; }
+  th { background: #dce9f5; }
+  tfoot td { background: #e6f2e1; font-weight: bold; }
+  .right { text-align: right; } .center { text-align: center; }
+  .riepilogo td:last-child { text-align: right; width: 140px; }
+  .nota { font-style: italic; color: #555; margin: 8px 0 4px; }
+  .footer { margin-top: 24px; color: #777; font-size: 10px; text-align: center; }
+  @media print { body { margin: 12mm; } h2 { break-after: avoid; } table { break-inside: avoid; } }
+</style></head>
+<body>
+  <h1>PROSPETTO PROVVIGIONI</h1>
+  <div class="sotto">Agente: Giuseppe Ficarra · al ${oggi}</div>
+  <table class="riepilogo">
+    <thead><tr><th>Riepilogo</th><th class="right">Importo</th></tr></thead>
+    <tbody>
+      <tr><td>Provvigioni su fatture pagate</td><td>${euroQodnet(pagate)}</td></tr>
+      <tr><td>Provvigioni su documenti non pagati</td><td>${euroQodnet(tondo(totale - pagate))}</td></tr>
+    </tbody>
+    <tfoot><tr><td>TOTALE COMPLESSIVO DA RICONOSCERE</td><td>${euroQodnet(totale)}</td></tr></tfoot>
+  </table>
+  <div class="nota">Percentuali dalla tabella provvigioni: 20% su tutti i servizi e le attività (compresi tutti i servizi Microsoft), 10% su Hosting, Domini/DNS e MailFort/LibraESVA. Calcolate sull'imponibile, IVA esclusa.</div>
+  ${tabelle}
+  <div class="footer">Prospetto preparato da Studio Smart il ${oggi} per la conferma di QODNET</div>
+<script>window.onload = () => window.print();<\/script>
+</body></html>`;
+
+    const win = window.open('', '_blank');
+    win.document.write(html);
+    win.document.close();
 }
 
 /** Apre la finestra della fattura diretta a QODNET con le voci scelte */
@@ -3378,6 +3455,7 @@ if (typeof window !== 'undefined') {
     window.selezionaDocumentoQodnet = selezionaDocumentoQodnet;
     window.selezionaTutteQodnet = selezionaTutteQodnet;
     window.fatturaQodnetSelezionate = fatturaQodnetSelezionate;
+window.prospettoQodnetSelezionate = prospettoQodnetSelezionate;
     window.closeQodnetFatturaModal = closeQodnetFatturaModal;
     window.submitQodnetFattura = submitQodnetFattura;
     window.aggiornaTotaliFatturaQodnet = aggiornaTotaliFatturaQodnet;
