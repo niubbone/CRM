@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.75.1';
+export const VERSION = '4.75.2';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.75.2",
+    date: "30/11/2026",
+    type: "feature",
+    changes: [ "Vendite > K-Tools: il canone dura un anno dalla data di inizio (dal 15/03 al 14/03 dell'anno dopo) e si rinnova lo stesso giorno, non più al 30/09 fisso. I canoni già al 30/09 restano così; dal rinnovo vanno dal 01/10 al 30/09" ]
+  },
   {
     version: "4.75.1",
     date: "30/11/2026",

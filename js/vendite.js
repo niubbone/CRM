@@ -477,7 +477,7 @@ function openVenditaModal(tipo) {
         if (tipoFirmaGroup) tipoFirmaGroup.style.display = 'none';
         if (oreGroup) oreGroup.style.display = 'none';
         if (oreInput) oreInput.required = false;
-        if (durataGroup) durataGroup.style.display = 'none';   // come ISA: scade al 30/09
+        if (durataGroup) durataGroup.style.display = 'none';   // un anno dalla data di inizio (backend: scadenzaKtools_)
         if (durataInput) durataInput.value = 1;
         if (descrizioneGroup) descrizioneGroup.style.display = 'block';
         if (descrizioneLabel) descrizioneLabel.textContent = 'Descrizione';
