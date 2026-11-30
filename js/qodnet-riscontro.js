@@ -681,6 +681,162 @@ const QodnetRiscontro = (() => {
         } catch (err) { fine(); alert('❌ ' + err.message); }
     }
 
+    // -------------------------------------------------------------------
+    // Pagamenti dalla posta (backend QODNETMail.js)
+    // -------------------------------------------------------------------
+    // Le ricevute del pannello arrivano a info@: il server le legge ogni ora e
+    // chiude da solo quelle già pagate nel registro. Qui restano le altre:
+    // documento non pagato nel registro → «Segna pagato»; documento assente →
+    // si registra con il numero del pannello (FAT-…) e le righe della mail o
+    // incollate da Area Rivenditori → Fatturazione → «Visualizza fattura».
+
+    let pagamenti = [];
+    const boxPagamenti = () => document.getElementById('qodnetPagamentiMail');
+
+    /** Descrizione del pannello → prodotto/dettaglio/quantità/tipo (come vocePannelloQODNET_ nel backend) */
+    function vocePannello(descr) {
+        let d = (descr || '').trim().replace(/\s+-\s+\d+\s+Anno\/i\s*$/i, '');
+        let quantita = 1;
+        const q = /^(\d+)\s*x\s+(.*)$/i.exec(d);
+        if (q) { quantita = parseInt(q[1]); d = q[2]; }
+        let { prodotto, dettaglio } = separaDettaglio(d);
+        let tipo = '';
+        if (/^rinnovo\s+/i.test(prodotto)) tipo = 'Rinnovo';
+        prodotto = /dominio/i.test(prodotto) ? 'Dominio e gestione DNS' : prodotto.replace(/^rinnovo\s+/i, '');
+        return { prodotto, dettaglio, quantita, tipo };
+    }
+
+    /** Righe incollate da «Visualizza fattura» (o dal testo della ricevuta) */
+    function leggiRigheFattura(testo) {
+        const righe = [];
+        (testo || '').replace(/EUR/g, 'EUR\n').split(/\r?\n/).map(s => s.replace(/\t/g, ' ').trim()).filter(Boolean).forEach(p => {
+            if (/^(subtotale|totale|importo|credito|saldo|descrizione|\d+(\.\d+)?% vat|iva)/i.test(p)) return;
+            let m = /^(.+?)\s*\((\d{2}\/\d{2}\/\d{4}) - (\d{2}\/\d{2}\/\d{4})\)\s*€\s?([\d.,]+)\s*EUR$/.exec(p);
+            let inizio = '', fine = '', descr, importo;
+            if (m) { descr = m[1]; inizio = m[2]; fine = m[3]; importo = m[4]; }
+            else {
+                m = /^(.+?)\s*€\s?([\d.,]+)\s*EUR$/.exec(p);
+                if (!m || /:|ricevuta|fattura \d+|caro /i.test(m[1])) return;
+                descr = m[1]; importo = m[2];
+            }
+            righe.push(Object.assign(vocePannello(descr), { periodo_inizio: inizio, periodo_fine: fine, imponibile: numeroIt(importo) }));
+        });
+        return righe;
+    }
+
+    const percentuale = prodotto => /hosting|dominio|domini|dns|mailfort|libraesva/i.test(prodotto || '') ? 10 : 20;
+
+    async function caricaPagamenti(controlla, btn) {
+        const box = boxPagamenti();
+        if (!box) return;
+        const fine = inAttesa(btn, 'Controllo...');
+        if (!pagamenti.length) box.innerHTML = '<div class="qodnet-riscontro-msg">Caricamento...</div>';
+        try {
+            await assicuraConfig();
+            datalistClienti();
+            const r = await chiama('get_qodnet_pagamenti', { controlla: controlla ? 'true' : '', nc: Date.now() });
+            pagamenti = r.pagamenti || [];
+            renderPagamenti(r.controllo);
+        } catch (e) {
+            box.innerHTML = `<div class="qodnet-riscontro-msg errore">❌ ${esc(e.message)}</div>`;
+        } finally { fine(); }
+    }
+
+    function renderPagamenti(controllo) {
+        const box = boxPagamenti();
+        if (!box) return;
+        const nota = controllo ? `<div class="qodnet-riscontro-msg">Posta controllata: ${controllo.nuove} ricevute nuove, ${controllo.chiuse} chiuse dal registro.</div>` : '';
+        if (!pagamenti.length) {
+            box.innerHTML = nota + '<div class="qodnet-riscontro-msg">✅ Nessun pagamento da gestire: le ricevute arrivate sono già nel registro.</div>';
+            return;
+        }
+        box.innerHTML = nota + pagamenti.map((p, i) => {
+            const testa = `
+                <div class="qodnet-doc-header">
+                    <div class="qodnet-doc-titolo"><strong>${esc(p.contatto)}</strong>${p.nomeCliente ? ` → ${esc(p.nomeCliente)}` : ''}
+                        <small>fattura del ${esc(p.dataFattura)} · ${esc(p.metodo)} · ricevuta n. ${esc(p.numero)}</small></div>
+                    <div class="qodnet-voce-importo">${euro(p.totale)}</div>
+                </div>`;
+            const ignora = `<button class="btn-small" onclick="QodnetRiscontro.ignoraPagamento(${i}, this)" title="Non riguarda le provvigioni o è già sistemato">Ignora</button>`;
+
+            if (p.documento && !p.documentoPagato) {
+                return `<div class="storico-card qodnet-doc">${testa}
+                    <div class="qodnet-voce"><div class="qodnet-voce-desc">Nel registro c'è <strong>${esc(p.documento)}</strong> dello stesso giorno, ancora <span class="qodnet-rosso">non pagato</span></div>
+                        <button class="btn-small qodnet-btn-fattura" onclick="QodnetRiscontro.pagamentoSegnaPagato(${i}, this)"><i class="fas fa-check"></i> Segna pagato</button> ${ignora}</div>
+                </div>`;
+            }
+
+            const cliente = p.nomeCliente || suggerisciCliente(p.contatto);
+            const righe = (p.righe || []).length
+                ? p.righe.map(v => `<div class="qodnet-voce"><div class="qodnet-voce-desc">${v.quantita > 1 ? v.quantita + ' x ' : ''}${esc(v.prodotto)}${v.dettaglio ? ` <small>— ${esc(v.dettaglio)}</small>` : ''}
+                        <small>${v.periodo_inizio ? esc(v.periodo_inizio) + ' → ' + esc(v.periodo_fine) : 'Una tantum'} · imp. ${euro(v.imponibile)} · ${percentuale(v.prodotto)}%</small></div>
+                        <div class="qodnet-voce-importo">${euro(Math.round((v.imponibile || 0) * percentuale(v.prodotto)) / 100)}</div></div>`).join('')
+                : `<textarea id="qodnetPagRighe${i}" rows="3" placeholder="La ricevuta con carta non ha il dettaglio: copia le righe da Area Rivenditori → Fatturazione → icona Azioni → Visualizza fattura e incollale qui"></textarea>`;
+            return `<div class="storico-card qodnet-doc">${testa}
+                ${righe}
+                <div class="qodnet-riscontro-azione">
+                    <label>Cliente nel CRM
+                        <input type="text" list="qodnet-riscontro-clienti" id="qodnetPagCliente${i}" value="${esc(cliente)}" placeholder="Scegli il cliente">
+                    </label>
+                    <label>Numero nel pannello
+                        <input type="text" id="qodnetPagDoc${i}" value="${esc(p.documento || '')}" placeholder="es. FAT-232-W">
+                    </label>
+                    <button class="btn-small qodnet-btn-fattura" onclick="QodnetRiscontro.registraPagamento(${i}, this)"><i class="fas fa-download"></i> Registra</button> ${ignora}
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    async function chiudiPagamento(p, stato, extra) {
+        await chiama('esito_qodnet_pagamento', Object.assign({ id: p.id, stato }, extra || {}));
+        window.markTabDirty && window.markTabDirty('vendite');
+        pagamenti = pagamenti.filter(x => x.id !== p.id);
+        renderPagamenti();
+    }
+
+    async function pagamentoSegnaPagato(i, btn) {
+        const p = pagamenti[i];
+        const fine = inAttesa(btn);
+        try {
+            await chiama('aggiorna_righe_qodnet', { ids: (p.idsDocumento || []).join(','), stato_documento: 'Pagato' });
+            await chiudiPagamento(p, 'Registrato', { documento: p.documento, note: `segnato pagato dalla ricevuta (${p.metodo})` });
+            await datiCRM(true);
+        } catch (e) { fine(); alert('❌ ' + e.message); }
+    }
+
+    async function registraPagamento(i, btn) {
+        const p = pagamenti[i];
+        const cliente = (document.getElementById('qodnetPagCliente' + i)?.value || '').trim();
+        const documento = (document.getElementById('qodnetPagDoc' + i)?.value || '').trim();
+        if (!cliente || !clientiCRM.includes(cliente)) { alert('⚠️ Scegli il cliente dall\'anagrafica'); return; }
+        if (!documento) { alert('⚠️ Scrivi il numero della fattura come appare nel pannello (es. FAT-232-W)'); return; }
+        const righe = (p.righe || []).length ? p.righe : leggiRigheFattura(document.getElementById('qodnetPagRighe' + i)?.value);
+        if (!righe.length) { alert('⚠️ Incolla le righe da «Visualizza fattura»: non trovo servizi con periodo e importo'); return; }
+        const fine = inAttesa(btn, 'Registrazione...');
+        try {
+            await datiCRM();
+            const conferme = proponiConferme({ voci: righe }, cliente);
+            const r = await chiama('insert_documento_qodnet', {
+                cliente_nome: cliente, documento, data_documento: p.dataFattura, stato_documento: 'Pagato',
+                note: `dalla ricevuta di pagamento (${p.metodo}, ${euro(p.totale)})`,
+                righe: JSON.stringify(righe.map((v, j) => Object.assign({
+                    prodotto: v.prodotto, dettaglio: v.dettaglio, quantita: v.quantita,
+                    periodo_inizio: v.periodo_inizio, periodo_fine: v.periodo_fine,
+                    imponibile: v.imponibile, tipo: v.tipo || ''
+                }, conferme[j] ? { id_da_confermare: conferme[j].id } : {})))
+            });
+            await chiudiPagamento(p, 'Registrato', { documento, cliente_nome: cliente });
+            await datiCRM(true);
+            alert(`✅ ${documento}: ${r.righe} voci, provvigione ${euro(r.provvigione)}${r.confermate ? `, ${r.confermate} vendite registrate da te ora confermate` : ''}`);
+        } catch (e) { fine(); alert('❌ ' + e.message); }
+    }
+
+    async function ignoraPagamento(i, btn) {
+        const p = pagamenti[i];
+        const fine = inAttesa(btn);
+        try { await chiudiPagamento(p, 'Ignorato'); } catch (e) { fine(); alert('❌ ' + e.message); }
+    }
+
     function svuota() {
         const t = document.getElementById('qodnetRiscontroTesto');
         if (t) t.value = '';
@@ -693,8 +849,9 @@ const QodnetRiscontro = (() => {
         // interfaccia
         caricaPdf, analizza, svuota, aggiornaConferme, importaDocumento, segnaPagato, aggiungiVoce, allinea,
         salvaAbbinamentiPannello, ignora, nonIgnorare, segnaServizio,
+        caricaPagamenti, pagamentoSegnaPagato, registraPagamento, ignoraPagamento,
         // per i test
-        _leggiReport: leggiReport, _leggiPannello: leggiPannello, _famiglia: famiglia,
+        _leggiReport: leggiReport, _leggiPannello: leggiPannello, _famiglia: famiglia, _leggiRigheFattura: leggiRigheFattura,
         _confrontaReport: (report, dati, cfg, clienti) => { config = cfg; clientiCRM = clienti || []; qodnetDati = dati; return confrontaReport(report, dati); },
         _confrontaPannello: (servizi, dati, cfg, clienti) => { config = cfg; clientiCRM = clienti || []; qodnetDati = dati; return confrontaPannello(servizi, dati); }
     };

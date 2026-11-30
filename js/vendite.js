@@ -104,6 +104,11 @@ function switchVenditeSubtab(section, subtab) {
         if (section === 'incassi')   loadIncassi();
     }
 
+    // QODNET: i pagamenti letti dalla posta stanno in cima al riscontro
+    if (subtab === 'riscontro' && section === 'qodnet' && window.QodnetRiscontro) {
+        QodnetRiscontro.caricaPagamenti();
+    }
+
     // QODNET: Servizi e Provvigioni leggono gli stessi dati
     if (subtab === 'provvigioni' && section === 'qodnet') {
         riepilogoLoaded.qodnet = true;

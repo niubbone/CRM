@@ -665,6 +665,11 @@
     .qodnet-periodo { grid-template-columns: 1fr 1fr; }
 }
 
+/* QODNET — pagamenti dalla posta */
+.qodnet-pagamenti-mail { margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid #e9ecef; }
+.qodnet-pagamenti-mail-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.qodnet-pagamenti-mail textarea { width: 100%; box-sizing: border-box; margin: 6px 0; padding: 8px 10px; border: 1px solid #ced4da; border-radius: 8px; font-family: inherit; font-size: 13px; resize: vertical; }
+
 /* QODNET — riscontro */
 .qodnet-riscontro-input { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .qodnet-riscontro-input textarea {

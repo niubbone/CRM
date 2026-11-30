@@ -1261,6 +1261,13 @@
 
             <!-- RISCONTRO -->
             <div id="vsub-qodnet-riscontro-content" class="vendite-subtab-content" style="display:none;">
+                <div class="qodnet-pagamenti-mail">
+                    <div class="qodnet-pagamenti-mail-header">
+                        <h3 class="qodnet-titolo"><i class="fas fa-envelope-open-text"></i> Pagamenti dalla posta <small>ricevute QODNET arrivate a info@, controllate ogni ora</small></h3>
+                        <button class="btn-small" onclick="QodnetRiscontro.caricaPagamenti(true, this)"><i class="fas fa-rotate"></i> Controlla la posta</button>
+                    </div>
+                    <div id="qodnetPagamentiMail"><div class="qodnet-riscontro-msg">Caricamento...</div></div>
+                </div>
                 <div class="info-banner" style="margin-bottom:12px;">
                     <strong>Report provvigioni:</strong> carica il PDF (o incollane il testo) → documenti nuovi da registrare, differenze, voci del CRM che il report non riporta.<br>
                     <strong>Pannello QODNET:</strong> Area Rivenditori → Ordini → Prodotti/Servizi, mostra 100 elementi, seleziona la tabella, copia e incolla qui → servizi senza provvigione, rinnovati ma non coperti, disdetti.

@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.74.0';
+export const VERSION = '4.75.0';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.75.0",
+    date: "30/11/2026",
+    type: "feature",
+    changes: [ "QODNET: pagamenti dalla posta. Le ricevute di pagamento del pannello arrivate a info@ vengono lette ogni ora: quelle già pagate nel registro si chiudono da sole, le altre compaiono in cima al Riscontro (Segna pagato / Registra con il numero FAT e le righe / Ignora) e nella card QODNET della Home (backend 4.69.0)" ]
+  },
   {
     version: "4.74.0",
     date: "25/11/2026",

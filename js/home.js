@@ -354,6 +354,7 @@ function _extraQodnet(q) {
     if (q.scoperti) pezzi.push(`${q.scoperti} scopert${q.scoperti === 1 ? 'o' : 'i'}`);
     if (q.nonPagatiVecchi) pezzi.push(`${q.nonPagatiVecchi} non pagat${q.nonPagatiVecchi === 1 ? 'o' : 'i'}`);
     if (q.daConfermareVecchie) pezzi.push(`${q.daConfermareVecchie} da confermare`);
+    if (q.pagamentiDaGestire) pezzi.push(`${q.pagamentiDaGestire} pagament${q.pagamentiDaGestire === 1 ? 'o' : 'i'} dalla posta`);
     if (q.daFatturare) pezzi.push('€ ' + q.daFatturare.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '');
     return pezzi.join(' · ');
 }
