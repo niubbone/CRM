@@ -54,6 +54,8 @@ function setupProformaListeners() {
   if (applicaQuotaCheckbox) {
     applicaQuotaCheckbox.addEventListener('change', updateProformaTotals);
   }
+  const sezionaleC = document.getElementById('sezionale_c');
+  if (sezionaleC) sezionaleC.addEventListener('change', updateProformaTotals);
 }
 
 /**
@@ -299,9 +301,14 @@ export function updateProformaTotals() {
     }
   });
   
-  const applicaQuota = document.getElementById('applica_quota').checked;
+  // sezionale C: niente 4% e niente ritenuta, la quota non si può spuntare
+  const sezC = !!document.getElementById('sezionale_c')?.checked;
+  const quotaBox = document.getElementById('applica_quota');
+  if (sezC) quotaBox.checked = false;
+  quotaBox.disabled = sezC;
+  const applicaQuota = quotaBox.checked;
   // calcolo unico (js/fiscale.js), uguale al backend
-  const f = window.calcolaFiscale(subtotale, { quota: applicaQuota });
+  const f = window.calcolaFiscale(subtotale, { quota: applicaQuota, sezionale: sezC ? 'C' : '' });
   const quotaIntegrativa = f.quota;
   const { imponibile, ritenuta, iva, lordo, netto } = f;
   
@@ -321,7 +328,8 @@ export function updateProformaTotals() {
 export async function generateProformaFinal() {
   const clientName = document.getElementById('proforma_client_select').value;
   const causale = document.getElementById('proforma_causale').value;
-  const applicaQuota = document.getElementById('applica_quota').checked;
+  const sezC = !!document.getElementById('sezionale_c')?.checked;
+  const applicaQuota = document.getElementById('applica_quota').checked && !sezC;
   
   if (!causale || causale.trim() === '') {
     alert('Inserisci una causale');
@@ -352,7 +360,8 @@ export async function generateProformaFinal() {
       rif(window.currentTimesheetData || [], window.selectedTimesheet), 
       causale, 
       applicaQuota,
-      rif(window.currentCanoniData || [], window.selectedCanoni)
+      rif(window.currentCanoniData || [], window.selectedCanoni),
+      sezC ? 'C' : ''
     );
     
     proformaInfoBox.innerHTML = `
@@ -433,12 +442,16 @@ function initProformaDiretta() {
 
 function aggiornaTotaleProformaDiretta() {
   const importo = parseFloat(document.getElementById('pd-importo').value) || 0;
-  const quota   = document.getElementById('pd-quota').checked;
+  const sezC    = !!document.getElementById('pd-sezionale-c')?.checked;
+  const quotaBox = document.getElementById('pd-quota');
+  if (sezC) quotaBox.checked = false;
+  quotaBox.disabled = sezC;
+  const quota   = quotaBox.checked;
   if (importo <= 0) {
     document.getElementById('pd-riepilogo').style.display = 'none';
     return;
   }
-  const f = window.calcolaFiscale(importo, { quota });
+  const f = window.calcolaFiscale(importo, { quota, sezionale: sezC ? 'C' : '' });
   const quotaAmt = f.quota;
   const { iva, ritenuta, netto } = f;
 
@@ -469,7 +482,8 @@ async function submitProformaDiretta(event) {
     const cliente      = document.getElementById('pd-cliente').value.trim();
     const causale      = document.getElementById('pd-causale').value.trim();
     const importo      = parseFloat(document.getElementById('pd-importo').value) || 0;
-    const applicaQuota = document.getElementById('pd-quota').checked;
+    const sezC         = !!document.getElementById('pd-sezionale-c')?.checked;
+    const applicaQuota = document.getElementById('pd-quota').checked && !sezC;
     const isPacchetto  = document.getElementById('pd-pacchetto').checked;
     const ore          = isPacchetto ? (parseFloat(document.getElementById('pd-ore').value) || 0) : 0;
 
@@ -482,6 +496,7 @@ async function submitProformaDiretta(event) {
       `&causale=${encodeURIComponent(causale)}` +
       `&importo_subtotale=${importo}` +
       `&applica_quota=${applicaQuota}` +
+      (sezC ? '&sezionale=C' : '') +
       `&ore_pacchetto=${ore}`;
 
     const res  = await fetch(url);
@@ -498,6 +513,7 @@ async function submitProformaDiretta(event) {
 
     // Reset form
     document.getElementById('proforma-diretta-form').reset();
+    document.getElementById('pd-quota').disabled = false;
     document.getElementById('pd-riepilogo').style.display = 'none';
     document.getElementById('pd-ore-row').style.display = 'none';
     document.getElementById('pd-data').value = new Date().toISOString().split('T')[0];
@@ -512,6 +528,7 @@ async function submitProformaDiretta(event) {
 
 function resetProformaDiretta() {
   document.getElementById('proforma-diretta-form').reset();
+  document.getElementById('pd-quota').disabled = false;
   document.getElementById('pd-riepilogo').style.display = 'none';
   document.getElementById('pd-ore-row').style.display = 'none';
   document.getElementById('pd-info').innerHTML = '';

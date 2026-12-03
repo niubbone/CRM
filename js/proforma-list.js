@@ -149,6 +149,7 @@ function renderProformaList(proformeList) {
               <div style="display: flex; align-items: center; gap: 12px;">
                 <span style="font-weight: bold; font-size: 16px;">${proforma.nProforma || 'N/A'}</span>
                 <span class="badge ${badgeClass}">${proforma.stato || 'Proforma'}</span>
+                ${proforma.sezionale === 'C' ? '<span title="Sezionale C: senza ritenuta e senza 4%" style="background:#ede7f6;color:#6f42c1;border-radius:10px;padding:2px 10px;font-size:12px;font-weight:600;">Sez. C</span>' : ''}
               </div>
               <div style="text-align: right;">
                 <div style="font-size: 14px; color: #6c757d; margin-bottom: 4px;">${dataFormatted}</div>
@@ -188,7 +189,7 @@ function renderProformaList(proformeList) {
                       <i class="fas fa-file-pdf"></i> PDF
                     </a>
                   ` : ''}
-                  <button onclick="openAggiungiVociModal('${proforma.nProforma}','${clienteEscaped}','${(proforma.causale||'').replace(/'/g,"\\'")}',${!!proforma.forfettario})" style="flex:1;min-width:120px;background:#007bff;color:#fff;border:none;padding:10px 16px;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center;">
+                  <button onclick="openAggiungiVociModal('${proforma.nProforma}','${clienteEscaped}','${(proforma.causale||'').replace(/'/g,"\\'")}',${!!proforma.forfettario},0,'${proforma.sezionale === 'C' ? 'C' : ''}')" style="flex:1;min-width:120px;background:#007bff;color:#fff;border:none;padding:10px 16px;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center;">
                     <i class="fas fa-pen"></i> Modifica
                   </button>
                   ${proforma.pdfFileId ? `
@@ -273,7 +274,15 @@ function openFatturaModal(nProforma) {
   
   document.getElementById('fattura-proforma-number').textContent = nProforma;
   document.getElementById('fattura-n-proforma-hidden').value = nProforma;
-  document.getElementById('fattura-numero-input').value = '';
+  const numeroInput = document.getElementById('fattura-numero-input');
+  numeroInput.value = '';
+  numeroInput.dataset.proposto = '';
+  // numero proposto nel sezionale della proforma (C = senza ritenuta e 4%)
+  const pf = (window.allProformeData || []).find(p => p.nProforma === nProforma);
+  const sezionale = pf && pf.sezionale === 'C' ? 'C' : 'A';
+  const notaSez = document.getElementById('fattura-sezionale-nota');
+  if (notaSez) notaSez.style.display = sezionale === 'C' ? 'inline-block' : 'none';
+  if (window.proponiNumeroFattura) window.proponiNumeroFattura(numeroInput, sezionale);
   
   // ✅ v3.3: Inizializza data fattura con oggi
   const dataFatturaInput = document.getElementById('fattura-data-input');
@@ -644,7 +653,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 let _aggiungiVociState = { nProforma: null, cliente: null, importoCorrente: 0 };
 
-window.openAggiungiVociModal = async function(nProforma, cliente, causale, forfettario, importoCorrente) {
+window.openAggiungiVociModal = async function(nProforma, cliente, causale, forfettario, importoCorrente, sezionale) {
   _aggiungiVociState = { nProforma, cliente, causale: causale || '', importoCorrente: parseFloat(importoCorrente) || 0 };
 
   document.getElementById('aggiorna-proforma-numero').textContent = nProforma;
@@ -652,6 +661,7 @@ window.openAggiungiVociModal = async function(nProforma, cliente, causale, forfe
     `Cliente: <strong>${cliente}</strong>`;
   document.getElementById('aggiorna-causale').value = causale || '';
   document.getElementById('aggiorna-forfettario').checked = !!forfettario;
+  document.getElementById('aggiorna-sezionale-c').checked = sezionale === 'C';
   document.getElementById('aggiorna-proforma-info-box').style.display = 'none';
   document.getElementById('aggiorna-cliente-fallback').style.display = 'none';
   document.getElementById('aggiorna-cliente-override').value = '';
@@ -728,6 +738,7 @@ window.confermAAggiungiVoci = async function() {
   const rowIndexes   = checked.map(cb => encodeURIComponent(cb.dataset.rowindex)).join(',');
   const sendEmail    = document.getElementById('aggiorna-send-email').checked;
   const forfettario  = document.getElementById('aggiorna-forfettario').checked;
+  const sezionaleC   = document.getElementById('aggiorna-sezionale-c').checked;
   const causale      = document.getElementById('aggiorna-causale').value.trim();
   const clienteOverride = document.getElementById('aggiorna-cliente-override').value.trim();
 
@@ -739,6 +750,7 @@ window.confermAAggiungiVoci = async function() {
     let url = `${CONFIG.APPS_SCRIPT_URL}?action=modifica_proforma`
       + `&n_proforma=${encodeURIComponent(_aggiungiVociState.nProforma)}`
       + `&forfettario=${forfettario}`
+      + `&sezionale=${sezionaleC ? 'C' : ''}`
       + `&causale=${encodeURIComponent(causale)}`
       + `&send_email=${sendEmail}`;
     if (rowIndexes)      url += `&timesheet_ids=${rowIndexes}`;
@@ -762,6 +774,7 @@ window.confermAAggiungiVoci = async function() {
     closeAggiungiVociModal();
     let msg = `✅ Proforma ${data.nProforma} aggiornata!\nNuovo totale: € ${data.nuovoTotale}`;
     if (data.forfettario) msg += '\nCliente forfettario: ritenuta = 0';
+    if (data.sezionale === 'C') msg += '\nSezionale C: senza ritenuta e senza 4%';
     if (data.vociAggiunte > 0) msg += `\nVoci aggiunte: ${data.vociAggiunte}`;
     alert(msg);
     if (window.allProformeData !== undefined) loadProformaList();

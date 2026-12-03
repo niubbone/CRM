@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.75.3';
+export const VERSION = '4.76.0';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.76.0",
+    date: "03/12/2026",
+    type: "feature",
+    changes: [ "Sezionale C: proforma e fatture senza ritenuta d'acconto e senza 4% (IVA 22% normale), numero NN/C-AAAA. Si sceglie su proforma, proforma diretta, proforma da pacchetto, Modifica proforma e fattura diretta; «Emetti fattura» propone il numero del sezionale giusto e rifiuta quello sbagliato. Badge «Sez. C» nelle liste" ]
+  },
   {
     version: "4.75.3",
     date: "30/11/2026",

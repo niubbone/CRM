@@ -81,7 +81,7 @@ export async function getTimesheetDaFatturare(clientName) {
  * @param {boolean} applicaQuota - Applica quota integrativa 4%
  * @param {array} canoniIds - Array rowIndex canoni (opzionale)
  */
-export async function generateProforma(clientName, timesheetIds, causale, applicaQuota, canoniIds = []) {
+export async function generateProforma(clientName, timesheetIds, causale, applicaQuota, canoniIds = [], sezionale = '') {
   const timesheetIdsStr = timesheetIds.join(',');
   const canoniIdsStr = canoniIds.join(',');
   
@@ -92,6 +92,7 @@ export async function generateProforma(clientName, timesheetIds, causale, applic
   if (canoniIds.length > 0) {
     url += `&canoni_ids=${canoniIdsStr}`;
   }
+  if (sezionale) url += `&sezionale=${encodeURIComponent(sezionale)}`;   // 'C' = senza ritenuta e 4%
   
   const response = await fetch(url, { method: 'GET' });
   const data = await response.json();

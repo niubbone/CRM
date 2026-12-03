@@ -73,6 +73,7 @@ function buildFatturaCard(f) {
       <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #f0f0f0;">
         <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
           <span style="font-weight:700;font-size:16px;">${f.nFattura}</span>
+          ${f.sezionale === 'C' ? '<span title="Sezionale C: senza ritenuta e senza 4%" style="background:#ede7f6;color:#6f42c1;border-radius:10px;padding:2px 10px;font-size:12px;font-weight:600;">Sez. C</span>' : ''}
           <button onclick="${badgeAction}" style="${badgeStyle}">${badgeText}</button>
           <span style="color:${tipoColor};font-size:12px;">${tipoText}</span>
           ${isNC ? `<span style="color:#dc3545;font-size:12px;font-weight:600;"><i class="fas fa-file-pen"></i> Nota di credito</span>` : ''}
@@ -175,6 +176,8 @@ function openNuovaFatturaModal(prefill) {
   const pre = (prefill && typeof prefill === 'object' && 'cliente' in prefill) ? prefill : null;
   _nfRataId = pre && pre.rataId ? pre.rataId : '';
   document.getElementById('nf-numero').value = '';
+  document.getElementById('nf-numero').dataset.proposto = '';
+  document.getElementById('nf-sezionale').value = 'A';
   document.getElementById('nf-data').value = new Date().toISOString().split('T')[0];
   document.getElementById('nf-imponibile').value = '';
   document.getElementById('nf-iva-display').textContent = '€ 0,00';
@@ -233,7 +236,40 @@ function openNuovaFatturaModal(prefill) {
   }
 
   modal.style.display = 'flex';
+  applicaSezionaleFattura_();
+  window.proponiNumeroFattura(document.getElementById('nf-numero'), 'A');
   document.getElementById('nf-numero').focus();
+}
+
+// --- Sezionale C (03/12/2026): senza ritenuta e senza 4%, numero NN/C-AAAA ----------
+function sezionaleFatturaC_() {
+  return document.getElementById('nf-sezionale')?.value === 'C';
+}
+
+/** Nel sezionale C la ritenuta non si può spuntare */
+function applicaSezionaleFattura_() {
+  const c = sezionaleFatturaC_();
+  const rit = document.getElementById('nf-ritenuta');
+  if (rit) { if (c) rit.checked = false; rit.disabled = c; }
+  aggiornaCalcoloIVA();
+}
+
+/** Cambiato il sezionale dal menu: nuova proposta di numero (se il numero era proposto) */
+function cambiaSezionaleFattura() {
+  const numero = document.getElementById('nf-numero');
+  if (numero && numero.value === numero.dataset.proposto) { numero.value = ''; numero.dataset.proposto = ''; }
+  applicaSezionaleFattura_();
+  window.proponiNumeroFattura(numero, sezionaleFatturaC_() ? 'C' : 'A');
+}
+
+/** Scritto a mano un numero NN/C-AAAA o NN/A-AAAA: il menu lo segue */
+function sezionaleDalNumeroFattura() {
+  const lettera = window.sezionaleDaNumero(document.getElementById('nf-numero')?.value);
+  const sel = document.getElementById('nf-sezionale');
+  if (sel && (lettera === 'A' || lettera === 'C') && sel.value !== lettera) {
+    sel.value = lettera;
+    applicaSezionaleFattura_();
+  }
 }
 
 function closeNuovaFatturaModal() {
@@ -270,8 +306,14 @@ function precompilaDaFatturaStornata() {
   }
   document.getElementById('nf-cliente').value = f.nomeCliente || '';
   if (f.imponibile > 0) document.getElementById('nf-imponibile').value = f.imponibile.toFixed(2);
+  // la nota di credito sta nel sezionale della fattura stornata
+  const sezRif = window.sezionaleDaNumero(f.nFattura) === 'C' ? 'C' : 'A';
+  if (document.getElementById('nf-sezionale').value !== sezRif) {
+    document.getElementById('nf-sezionale').value = sezRif;
+    cambiaSezionaleFattura();
+  }
   const rit = document.getElementById('nf-ritenuta');
-  if (rit) rit.checked = f.ritenuta > 0;
+  if (rit) rit.checked = f.ritenuta > 0 && sezRif !== 'C';
   if (info) info.textContent = f.imponibile > 0
     ? `${f.nomeCliente} · ${f.dataFattura} · totale € ${formatFattureNum(f.totale)} — importi proposti per lo storno totale, modificabili`
     : `${f.nomeCliente} · ${f.dataFattura} · totale € ${formatFattureNum(f.totale)} — fattura storica senza imponibile: scrivilo a mano`;
@@ -311,9 +353,15 @@ async function saveNuovaFattura(event) {
   const note          = document.getElementById('nf-note')?.value?.trim();
   const notaCredito   = document.getElementById('nf-nota-credito')?.checked || false;
   const rifFattura    = notaCredito ? (document.getElementById('nf-rif-fattura')?.value?.trim() || '') : '';
-  const applicaRit    = document.getElementById('nf-ritenuta')?.checked || false;
+  const sezC          = sezionaleFatturaC_();
+  const applicaRit    = !sezC && (document.getElementById('nf-ritenuta')?.checked || false);
   if (!nFattura || !cliente || !imponibile) {
     alert('⚠️ Compila i campi obbligatori: Numero fattura, Cliente, Imponibile');
+    return;
+  }
+  if (sezC !== (window.sezionaleDaNumero(nFattura) === 'C')) {
+    alert(sezC ? '⚠️ Sezionale C: il numero deve essere nel formato NN/C-AAAA'
+               : '⚠️ Il numero ' + nFattura + ' è del sezionale C: scegli «Sez. C» nel menu');
     return;
   }
   if (notaCredito && !rifFattura &&
@@ -479,6 +527,8 @@ window.resetFattureFilters     = resetFattureFilters;
 window.openNuovaFatturaModal   = openNuovaFatturaModal;
 window.closeNuovaFatturaModal  = closeNuovaFatturaModal;
 window.aggiornaCalcoloIVA      = aggiornaCalcoloIVA;
+window.cambiaSezionaleFattura  = cambiaSezionaleFattura;
+window.sezionaleDalNumeroFattura = sezionaleDalNumeroFattura;
 window.aggiornaModoNotaCredito = aggiornaModoNotaCredito;
 window.precompilaDaFatturaStornata = precompilaDaFatturaStornata;
 window.saveNuovaFattura        = saveNuovaFattura;

@@ -661,6 +661,10 @@
                     <input type="checkbox" id="applica_quota"> 
                     <label for="applica_quota">Applica Contributo Integrativo 4%</label>
                 </div>
+                <div class="checkbox-container">
+                    <input type="checkbox" id="sezionale_c"> 
+                    <label for="sezionale_c">Sezionale C: senza ritenuta d'acconto e senza 4% (fattura NN/C-AAAA)</label>
+                </div>
 
                 <!-- STEP 4: Lista Proforma + Fattura Diretta -->
                 
@@ -773,6 +777,9 @@
           <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px;">
             <label style="display:flex;align-items:center;gap:8px;font-weight:normal;cursor:pointer;">
               <input type="checkbox" id="pd-quota" onchange="aggiornaTotaleProformaDiretta()"> Quota 4% INPS
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;font-weight:normal;cursor:pointer;" title="Senza ritenuta d'acconto e senza 4%: la fattura sarà NN/C-AAAA">
+              <input type="checkbox" id="pd-sezionale-c" onchange="aggiornaTotaleProformaDiretta()"> Sezionale C (senza ritenuta e 4%)
             </label>
             <label style="display:flex;align-items:center;gap:8px;font-weight:normal;cursor:pointer;">
               <input type="checkbox" id="pd-pacchetto" onchange="toggleOrePacchetto()"> Pacchetto ore
@@ -893,7 +900,14 @@
       </div>
       <div style="margin-bottom:14px;">
         <label style="font-size:13px;font-weight:600;display:block;margin-bottom:5px;">Numero Fattura *</label>
-        <input id="nf-numero" type="text" placeholder="es. 2025/001" style="width:100%;padding:9px 12px;border:1px solid #ced4da;border-radius:6px;font-size:14px;box-sizing:border-box;" />
+        <div style="display:flex;gap:8px;">
+          <select id="nf-sezionale" onchange="cambiaSezionaleFattura()" title="Sezionale C: senza ritenuta d'acconto e senza 4%, IVA 22%"
+            style="flex:0 0 auto;padding:9px 8px;border:1px solid #ced4da;border-radius:6px;font-size:14px;background:#fff;">
+            <option value="A">Sez. A</option>
+            <option value="C">Sez. C (senza ritenuta e 4%)</option>
+          </select>
+          <input id="nf-numero" type="text" placeholder="es. 41/A-2026" oninput="sezionaleDalNumeroFattura()" style="flex:1;min-width:0;padding:9px 12px;border:1px solid #ced4da;border-radius:6px;font-size:14px;box-sizing:border-box;" />
+        </div>
       </div>
       <div style="margin-bottom:14px;">
         <label style="font-size:13px;font-weight:600;display:block;margin-bottom:5px;">Data Fattura *</label>
@@ -2578,7 +2592,7 @@ function toggleOptionalFields() {
     </div>
     
     <div class="modal-body">
-      <p>Proforma: <strong id="fattura-proforma-number"></strong></p>
+      <p>Proforma: <strong id="fattura-proforma-number"></strong> <span id="fattura-sezionale-nota" style="display:none;background:#ede7f6;color:#6f42c1;border-radius:10px;padding:2px 10px;font-size:12px;font-weight:600;">Sezionale C · senza ritenuta e 4%</span></p>
       
       <form id="fatturaForm" onsubmit="saveNumeroFattura(event)">
         <input type="hidden" id="fattura-n-proforma-hidden">
@@ -2589,7 +2603,7 @@ function toggleOptionalFields() {
             type="text" 
             id="fattura-numero-input" 
             required 
-            placeholder="es. 2024/123"
+            placeholder="es. 41/A-2026"
             autocomplete="off"
           >
         </div>
@@ -2638,6 +2652,10 @@ function toggleOptionalFields() {
         <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;">
           <input type="checkbox" id="aggiorna-forfettario">
           <span><strong>Cliente in regime forfettario</strong> — IVA 22% invariata, ritenuta d'acconto = 0 (cliente non è sostituto d'imposta, art. 1 c. 69 L. 190/2014)</span>
+        </label>
+        <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:10px;">
+          <input type="checkbox" id="aggiorna-sezionale-c">
+          <span><strong>Sezionale C</strong> — senza ritenuta d'acconto e senza 4%, IVA 22%; la fattura sarà NN/C-AAAA. Togliendolo la quota 4% non torna: rifai la proforma se serve.</span>
         </label>
       </div>
 

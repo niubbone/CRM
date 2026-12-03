@@ -915,6 +915,11 @@ function showProformaFromPacchettoModal(pacchettoData) {
                             <input type="checkbox" id="applicaQuotaPacchetto" style="margin-right: 10px;">
                             <span>Applica quota integrativa 4%</span>
                         </label>
+                        <label style="display: flex; align-items: center; cursor: pointer; margin-top: 8px;">
+                            <input type="checkbox" id="sezionaleCPacchetto" style="margin-right: 10px;"
+                                onchange="const q=document.getElementById('applicaQuotaPacchetto'); if (this.checked) q.checked=false; q.disabled=this.checked;">
+                            <span>Sezionale C: senza ritenuta e senza 4% (fattura NN/C-AAAA)</span>
+                        </label>
                     </div>
                     
                     <div style="display: flex; gap: 10px; justify-content: flex-end;">
@@ -1024,10 +1029,11 @@ function proponiTimesheetInAttesa(pacchetto) {
 window.proponiTimesheetInAttesa = proponiTimesheetInAttesa;
 
 async function generateProformaFromPacchetto(idPacchetto) {
-    const applicaQuota = document.getElementById('applicaQuotaPacchetto')?.checked || false;
+    const sezC = document.getElementById('sezionaleCPacchetto')?.checked || false;
+    const applicaQuota = !sezC && (document.getElementById('applicaQuotaPacchetto')?.checked || false);
     
     try {
-        const response = await fetch(`${getAPIUrl()}?action=generate_proforma_pacchetto&id_pacchetto=${encodeURIComponent(idPacchetto)}&applica_quota=${applicaQuota}`);
+        const response = await fetch(`${getAPIUrl()}?action=generate_proforma_pacchetto&id_pacchetto=${encodeURIComponent(idPacchetto)}&applica_quota=${applicaQuota}${sezC ? '&sezionale=C' : ''}`);
         const result = await response.json();
         
         if (result.success) {
@@ -3185,20 +3191,9 @@ function fatturaQodnetSelezionate() {
     numero.focus();
 }
 
-/** Propone il numero successivo nel formato NN/A-AAAA leggendo le fatture dell'anno */
+/** Propone il numero successivo nel formato NN/A-AAAA (js/fiscale.js, sezionale normale) */
 async function proponiNumeroFatturaQodnet(input) {
-    try {
-        const anno = new Date().getFullYear();
-        const response = await fetch(`${getAPIUrl()}?action=get_fatture_list`);
-        const result = await response.json();
-        const lista = result.fatture || result.data || [];
-        let max = 0;
-        lista.forEach(f => {
-            const m = /^(\d+)\/A-(\d{4})$/.exec(String(f.nFattura || '').trim());
-            if (m && parseInt(m[2]) === anno) max = Math.max(max, parseInt(m[1]));
-        });
-        if (max && !input.value) input.placeholder = `${max + 1}/A-${anno} (proposto)`, input.value = `${max + 1}/A-${anno}`;
-    } catch (e) { /* il numero si scrive a mano */ }
+    return window.proponiNumeroFattura(input, 'A');
 }
 
 /** Somma delle voci spuntate; l'imponibile la segue finché non lo modifichi a mano */
