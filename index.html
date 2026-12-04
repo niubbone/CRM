@@ -1632,6 +1632,19 @@
                 <label>File firmato (firma digitale .p7m/.pdf, oppure scansione)</label>
                 <input type="file" id="contrattoFirmaFile" accept=".pdf,.p7m,.jpg,.jpeg,.png">
             </div>
+            <div id="contrattoFirmaRate" style="display:none;">
+                <div class="form-group">
+                    <label>Prima rata (stesso giorno ogni mese, anche per l'addebito Stripe)</label>
+                    <input type="date" id="contrattoFirmaPrimaRata">
+                </div>
+                <div class="form-group">
+                    <label>Sezionale delle fatture</label>
+                    <select id="contrattoFirmaSezionale">
+                        <option value="A">A (normale)</option>
+                        <option value="C">C (senza ritenuta e senza 4%)</option>
+                    </select>
+                </div>
+            </div>
             <div class="contratto-riepilogo" id="contrattoFirmaEffetti"></div>
             <button type="submit" class="btn-primary" id="contrattoFirmaSubmitBtn">Registra firma</button>
         </form>

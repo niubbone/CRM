@@ -168,7 +168,7 @@ function resetFattureFilters() {
   loadFattureList();
 }
 
-// prefill (facoltativo, dallo scadenzario Incassi): { cliente, imponibile, note, rataId }
+// prefill (facoltativo, dallo scadenzario Incassi): { cliente, imponibile, note, rataId, sezionale }
 let _nfRataId = '';
 function openNuovaFatturaModal(prefill) {
   const modal = document.getElementById('nuova-fattura-modal');
@@ -232,12 +232,13 @@ function openNuovaFatturaModal(prefill) {
     if (clientInput) clientInput.value = pre.cliente || '';
     document.getElementById('nf-imponibile').value = pre.imponibile != null ? pre.imponibile : '';
     document.getElementById('nf-note').value = pre.note || '';
+    if (pre.sezionale === 'C') document.getElementById('nf-sezionale').value = 'C';
     if (typeof aggiornaCalcoloIVA === 'function') aggiornaCalcoloIVA();
   }
 
   modal.style.display = 'flex';
   applicaSezionaleFattura_();
-  window.proponiNumeroFattura(document.getElementById('nf-numero'), 'A');
+  window.proponiNumeroFattura(document.getElementById('nf-numero'), sezionaleFatturaC_() ? 'C' : 'A');
   document.getElementById('nf-numero').focus();
 }
 

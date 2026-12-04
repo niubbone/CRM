@@ -409,13 +409,16 @@ function openFirmaContratto(id) {
     document.getElementById('contrattoFirmaId').value = id;
     document.getElementById('contrattoFirmaTitolo').textContent = `Contratto ${id} firmato — ${c.nomeCliente}`;
     document.getElementById('contrattoFirmaFile').value = '';
+    document.getElementById('contrattoFirmaRate').style.display = rate ? '' : 'none';
+    document.getElementById('contrattoFirmaPrimaRata').value = new Date().toISOString().split('T')[0];
+    document.getElementById('contrattoFirmaSezionale').value = 'A';
     document.getElementById('contrattoFirmaEffetti').innerHTML = `
         <strong>Alla registrazione il CRM:</strong>
         <ul>
             <li>archivia il file firmato nella cartella dei contratti su Drive;</li>
             ${pacchetti.map(v => `<li>crea il pacchetto ${v.tipo === 'AVVIAMENTO' ? 'avviamento' : 'monte ore'} da ${v.ore} h (${euroQodnet(v.importo)});</li>`).join('')}
             ${subito > 0 ? `<li>emette e invia la proforma di ${euroQodnet(subito)};</li>` : ''}
-            ${rate ? `<li>ti ricorda di creare l'abbonamento Stripe da ${euroQodnet(c.rata)} al mese.</li>` : ''}
+            ${rate ? `<li>crea le rate nello scadenzario Incassi dalla data della prima rata;</li><li>ti ricorda di creare l'abbonamento Stripe da ${euroQodnet(c.rata)} + IVA al mese.</li>` : ''}
         </ul>`;
     document.getElementById('contrattoFirmaModal').classList.add('active');
 }
@@ -444,6 +447,10 @@ async function submitFirmaContratto(e) {
     btn.disabled = true; btn.textContent = 'Registrazione...';
     try {
         const params = { action: 'registra_firma_contratto', id };
+        if (document.getElementById('contrattoFirmaRate').style.display !== 'none') {
+            params.prima_rata = document.getElementById('contrattoFirmaPrimaRata').value;
+            params.sezionale = document.getElementById('contrattoFirmaSezionale').value;
+        }
         if (file) {
             params.file_base64 = await leggiFileBase64(file);
             params.file_nome = file.name;

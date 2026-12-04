@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.76.0';
+export const VERSION = '4.77.0';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.77.0",
+    date: "04/12/2026",
+    type: "feature",
+    changes: [ "Firma di un contratto a rate: si scelgono il giorno della prima rata e il sezionale delle fatture (A o C). La «Nuova fattura» dalla rata esce già nel sezionale della serie" ]
+  },
   {
     version: "4.76.0",
     date: "03/12/2026",

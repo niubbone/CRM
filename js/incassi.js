@@ -168,7 +168,7 @@ function fatturaRata(id) {
     setTimeout(() => {
         if (typeof window.openNuovaFatturaModal !== 'function') { alert('⚠️ Modulo fattura non disponibile'); return; }
         window.openNuovaFatturaModal({
-            cliente: r.nomeCliente, imponibile: r.importo, rataId: r.idRata,
+            cliente: r.nomeCliente, imponibile: r.importo, rataId: r.idRata, sezionale: r.sezionale,
             note: `Rata ${r.nRata}/${r.di}${r.idContratto ? ' contratto ' + r.idContratto : ''}${r.descrizione ? ' — ' + r.descrizione : ''}`
         });
     }, 150);
