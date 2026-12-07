@@ -2204,8 +2204,8 @@
                     </div>
                 </div>
                 
-                <!-- CAP e Città -->
-                <div class="form-row two-cols">
+                <!-- CAP, Città e Provincia -->
+                <div class="form-row two-cols cap-citta-prov">
                     <div class="form-group">
                         <label for="edit-cap">CAP</label>
                         <input 
@@ -2223,6 +2223,17 @@
                             id="edit-citta" 
                             class="form-control" 
                             placeholder="Città"
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-provincia">Provincia</label>
+                        <input
+                            type="text"
+                            id="edit-provincia"
+                            class="form-control"
+                            placeholder="BO"
+                            maxlength="2"
+                            style="text-transform:uppercase;"
                         >
                     </div>
                 </div>
@@ -2260,6 +2271,17 @@
                         class="form-control" 
                         placeholder="Codice SDI per fatturazione elettronica"
                         maxlength="7"
+                    >
+                </div>
+
+                <!-- PEC: per la fattura elettronica solo se manca il codice SDI -->
+                <div class="form-group">
+                    <label for="edit-pec">PEC (solo se non ha il codice SDI)</label>
+                    <input
+                        type="email"
+                        id="edit-pec"
+                        class="form-control"
+                        placeholder="studio@pec.it"
                     >
                 </div>
 

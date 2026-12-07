@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.77.0';
+export const VERSION = '4.78.0';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.78.0",
+    date: "07/12/2026",
+    type: "feature",
+    changes: [ "Fatture del sezionale C: pulsante «XML» che scarica il file della fattura elettronica da caricare su Aruba (anche subito dopo una fattura diretta C). Le fatture C nate da un pagamento Stripe arrivano con l'XML allegato alla mail", "Anagrafica clienti: campi Provincia e PEC (la PEC serve solo se il cliente non ha il codice SDI)" ]
+  },
   {
     version: "4.77.0",
     date: "04/12/2026",

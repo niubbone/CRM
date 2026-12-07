@@ -159,6 +159,11 @@
     gap: 15px;
 }
 
+/* CAP, Città e Provincia sulla stessa riga (4.78.0) */
+.form-row.two-cols.cap-citta-prov {
+    grid-template-columns: 1fr 2fr 80px;
+}
+
 .form-group {
     margin-bottom: 15px;
 }
@@ -395,6 +400,9 @@
     }
     
     .form-row.two-cols {
+        grid-template-columns: 1fr;
+    }
+    .form-row.two-cols.cap-citta-prov {
         grid-template-columns: 1fr;
     }
     

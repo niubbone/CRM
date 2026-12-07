@@ -77,6 +77,7 @@ function buildFatturaCard(f) {
           <button onclick="${badgeAction}" style="${badgeStyle}">${badgeText}</button>
           <span style="color:${tipoColor};font-size:12px;">${tipoText}</span>
           ${isNC ? `<span style="color:#dc3545;font-size:12px;font-weight:600;"><i class="fas fa-file-pen"></i> Nota di credito</span>` : ''}
+          ${f.sezionale === 'C' && !isNC ? `<button onclick="scaricaXmlFattura('${f.nFattura.replace(/'/g, "\\'")}')" title="File XML della fattura elettronica da caricare su Aruba" style="background:#fff;color:#6f42c1;border:1px solid #6f42c1;padding:3px 12px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;"><i class="fas fa-file-code"></i> XML</button>` : ''}
         </div>
         <div style="text-align:right;flex-shrink:0;">
           <div style="font-size:12px;color:#6c757d;">${f.dataFattura || '—'}</div>
@@ -91,6 +92,31 @@ function buildFatturaCard(f) {
       ${f.note ? `<div style="padding:0 16px 10px;font-size:12px;color:#6c757d;">${escapeFattureHtml(f.note)}</div>` : ''}
     </div>`;
 }
+
+/**
+ * XML della fattura elettronica del sezionale C (backend FatturaXML.js, 4.78.0): il CRM lo
+ * prepara, Giuseppe lo carica su Aruba che lo firma e lo manda allo SdI.
+ */
+async function scaricaXmlFattura(nFattura) {
+  try {
+    const API_URL = window.CONFIG?.APPS_SCRIPT_URL;
+    const params = new URLSearchParams({ action: 'get_fattura_xml', n_fattura: nFattura });
+    const response = await fetch(`${API_URL}?${params.toString()}`, { cache: 'no-cache' });
+    const result = await response.json();
+    if (!result.success) throw new Error(result.error || 'XML non preparato');
+    const url = URL.createObjectURL(new Blob([result.xml], { type: 'application/xml' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = result.nomeFile;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  } catch (error) {
+    alert('❌ ' + error.message);
+  }
+}
+window.scaricaXmlFattura = scaricaXmlFattura;
 
 function renderFattureTotali(totali) {
   const el = document.getElementById('fatture-totali');
@@ -406,7 +432,11 @@ async function saveNuovaFattura(event) {
     if (result.canoniMarcati) msg += '\n' + result.canoniMarcati + ' canoni marcati.';
     if (result.rata) msg += result.rata.success ? '\nRata ' + result.rata.rata + ' segnata come fatturata.' : '\n⚠️ Rata non aggiornata: ' + result.rata.error;
     if (_nfRataId) { window.markTabDirty && window.markTabDirty('vendite'); _nfRataId = ''; }
-    alert(msg);
+    if (sezC && !notaCredito) {
+      if (confirm(msg + '\n\nScaricare adesso l\'XML da caricare su Aruba?')) await scaricaXmlFattura(nFattura);
+    } else {
+      alert(msg);
+    }
     closeNuovaFatturaModal();
     loadFattureList();
   } catch(error) {

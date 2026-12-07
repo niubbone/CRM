@@ -244,6 +244,10 @@ function showClienteDetail(cliente) {
     document.getElementById('edit-piva').value = cliente.piva || '';
     document.getElementById('edit-cf').value = cliente.cf || '';
     document.getElementById('edit-sdi').value = cliente.sdi || '';
+    const provinciaEl = document.getElementById('edit-provincia');
+    if (provinciaEl) provinciaEl.value = cliente.provincia || '';
+    const pecEl = document.getElementById('edit-pec');
+    if (pecEl) pecEl.value = cliente.pec || '';
     const codiceWkiEl = document.getElementById('edit-codice-wki');
     if (codiceWkiEl) codiceWkiEl.value = cliente.codiceWki || '';
     document.getElementById('edit-email').value = cliente.email || '';
@@ -346,6 +350,8 @@ async function saveClienteChanges(event) {
         piva: document.getElementById('edit-piva').value,
         cf: document.getElementById('edit-cf').value,
         sdi: document.getElementById('edit-sdi').value,
+        provincia: (document.getElementById('edit-provincia')?.value || '').trim().toUpperCase(),
+        pec: (document.getElementById('edit-pec')?.value || '').trim(),
         codiceWki: (document.getElementById('edit-codice-wki')?.value || '').trim(),
         email: document.getElementById('edit-email').value,
         referente: document.getElementById('edit-referente').value,

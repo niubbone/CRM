@@ -155,6 +155,12 @@
       <li>Si possono collegare ore e canoni aperti del cliente: diventano «Fatturato».</li>
       <li><b>Nota di credito</b>: spunta la casella e scegli la fattura stornata, i dati si precompilano. Le note di credito non contano fra le fatture da incassare.</li>
     </ol>
+    <p class="sub-flow">Fattura elettronica del sezionale C</p>
+    <ol class="steps">
+      <li>Sulle fatture C (badge «Sez. C») il pulsante <b>XML</b> scarica il file della fattura elettronica; dopo una fattura diretta C il CRM propone di scaricarlo subito. Le fatture C nate da un pagamento Stripe arrivano con l'XML allegato alla mail.</li>
+      <li>Su Aruba carica il file XML e invialo allo SdI: numero, data, cliente e importi sono già quelli del CRM.</li>
+      <li>Al cliente servono P.IVA o codice fiscale, indirizzo, CAP, città, <b>provincia</b> e codice SDI (o la <b>PEC</b>, se non ha il codice): se manca qualcosa il CRM lo dice e non prepara il file.</li>
+    </ol>
     <p class="sub-flow">Pagamenti e statistiche</p>
     <ul class="punti">
       <li><b>Segna come pagata</b> con la data (e una nota, es. il bonifico). Si può tornare indietro.</li>
