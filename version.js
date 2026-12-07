@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.78.0';
+export const VERSION = '4.78.1';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.78.1",
+    date: "07/12/2026",
+    type: "fix",
+    changes: [ "Proforma: il pulsante «Modifica» non si apriva se la causale era su più righe (es. le proforma dei canoni K-Tools)" ]
+  },
   {
     version: "4.78.0",
     date: "07/12/2026",

@@ -189,7 +189,7 @@ function renderProformaList(proformeList) {
                       <i class="fas fa-file-pdf"></i> PDF
                     </a>
                   ` : ''}
-                  <button onclick="openAggiungiVociModal('${proforma.nProforma}','${clienteEscaped}','${(proforma.causale||'').replace(/'/g,"\\'")}',${!!proforma.forfettario},0,'${proforma.sezionale === 'C' ? 'C' : ''}')" style="flex:1;min-width:120px;background:#007bff;color:#fff;border:none;padding:10px 16px;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center;">
+                  <button onclick="openAggiungiVociModal('${proforma.nProforma}','${clienteEscaped}',${JSON.stringify(String(proforma.causale||'')).replace(/&/g,'&amp;').replace(/"/g,'&quot;')},${!!proforma.forfettario},0,'${proforma.sezionale === 'C' ? 'C' : ''}')" style="flex:1;min-width:120px;background:#007bff;color:#fff;border:none;padding:10px 16px;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center;">
                     <i class="fas fa-pen"></i> Modifica
                   </button>
                   ${proforma.pdfFileId ? `
