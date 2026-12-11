@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.78.1';
+export const VERSION = '4.79.0';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.79.0",
+    date: "11/12/2026",
+    type: "feature",
+    changes: [ "Licenze K-Tools: cambiando il numero di utenti si indica il prezzo per utente. Utenti in più: proforma di integrazione per l'anno intero (sezionale C) e prezzo dal rinnovo aggiornato; se il canone è ancora da fatturare cambia il suo importo. Utenti in meno: nessun rimborso, cambia il prezzo dal rinnovo" ]
+  },
   {
     version: "4.78.1",
     date: "07/12/2026",

@@ -1697,9 +1697,16 @@ function renderLicenzaCanone(idCanone, scadenza, licenze) {
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
                 <label style="font-size:12px;">Utenti attivi (vuoto = senza limite)<br>
-                    <input type="number" min="1" id="lic-utenti-${idCanone}" value="${utentiOra}" style="width:110px;"></label>
+                    <input type="number" min="1" id="lic-utenti-${idCanone}" value="${utentiOra}" style="width:110px;"
+                           data-prima="${utentiOra}" oninput="mostraCambioUtenti('${idCanone}')"></label>
                 <label style="font-size:12px;">Scadenza<br>
                     <input type="date" id="lic-scad-${idCanone}" value="${iso}"></label>
+            </div>
+            <div id="lic-cambio-${idCanone}" style="display:none;border:1px solid #f0c36d;background:#fff8e6;border-radius:6px;padding:8px;margin-bottom:6px;font-size:12px;">
+                <div id="lic-cambio-testo-${idCanone}" style="margin-bottom:6px;"></div>
+                <label>Prezzo per utente all'anno € <input type="number" min="0" step="0.01" id="lic-prezzo-${idCanone}" style="width:90px;" oninput="mostraCambioUtenti('${idCanone}')"></label>
+                <label id="lic-proforma-riga-${idCanone}" style="margin-left:10px;"><input type="checkbox" id="lic-proforma-${idCanone}" checked> invia la proforma di integrazione (sezionale C)</label>
+                <div style="color:#888;margin-top:4px;">Utenti in più: anno intero, niente rateo; se il canone è ancora da fatturare cambia il suo importo. Utenti in meno: nessun rimborso, cambia il prezzo dal rinnovo.</div>
             </div>
             <input type="text" id="lic-note-${idCanone}" placeholder="Note (facoltative)" style="width:100%;margin-bottom:6px;">
             <button class="btn-small btn-storico-detail" onclick="emettiLicenzaCanone('${idCanone}', '${scadenza || ''}')"><i class="fas fa-stamp"></i> ${sospesaOra ? 'Riattiva con questa licenza' : 'Emetti licenza'}</button>
@@ -1709,21 +1716,49 @@ function renderLicenzaCanone(idCanone, scadenza, licenze) {
         </div>`;
 }
 
+// Utenti cambiati rispetto all'ultima licenza: si chiede il prezzo per utente (cambiaUtentiLicenza nel backend)
+function cambioUtenti_(idCanone) {
+    const campo = document.getElementById(`lic-utenti-${idCanone}`);
+    const prima = parseInt(campo && campo.dataset.prima, 10), dopo = parseInt(campo && campo.value, 10);
+    return prima > 0 && dopo > 0 && prima !== dopo ? { prima, dopo, diff: dopo - prima } : null;
+}
+
+function mostraCambioUtenti(idCanone) {
+    const c = cambioUtenti_(idCanone);
+    const box = document.getElementById(`lic-cambio-${idCanone}`);
+    if (!box) return;
+    box.style.display = c ? 'block' : 'none';
+    if (!c) return;
+    const prezzo = parseFloat(document.getElementById(`lic-prezzo-${idCanone}`).value) || 0;
+    const tot = Math.abs(c.diff) * prezzo;
+    document.getElementById(`lic-cambio-testo-${idCanone}`).innerHTML = c.diff > 0
+        ? `<strong>Utenti da ${c.prima} a ${c.dopo}</strong>: integrazione ${c.diff} × € ${prezzo.toFixed(2)} = <strong>€ ${tot.toFixed(2)}</strong> + IVA per l'anno intero; prezzo dal rinnovo +€ ${tot.toFixed(2)}.`
+        : `<strong>Utenti da ${c.prima} a ${c.dopo}</strong>: nessun rimborso; prezzo dal rinnovo −€ ${tot.toFixed(2)}.`;
+    document.getElementById(`lic-proforma-riga-${idCanone}`).style.display = c.diff > 0 ? '' : 'none';
+}
+
 async function emettiLicenzaCanone(idCanone, scadenza) {
     const tutti = document.getElementById(`lic-tutti-${idCanone}`);
     const spuntati = [...document.querySelectorAll(`.lic-str-${idCanone}:checked`)].map(x => x.value);
     const strumenti = tutti && tutti.checked ? ['*'].concat(spuntati.filter(k => LICENZA_FUORI_APERTA.indexOf(k) >= 0)) : spuntati;
     const esito = document.getElementById(`lic-esito-${idCanone}`);
     if (!strumenti.length) { esito.innerHTML = '<span style="color:#dc3545;font-size:12px;">Scegli almeno uno strumento.</span>'; return; }
+    const cambio = cambioUtenti_(idCanone);
+    const prezzo = parseFloat((document.getElementById(`lic-prezzo-${idCanone}`) || {}).value) || 0;
+    if (cambio && !(prezzo > 0)) { esito.innerHTML = '<span style="color:#dc3545;font-size:12px;">Utenti cambiati: scrivi il prezzo per utente all\'anno.</span>'; return; }
     esito.innerHTML = '<span style="font-size:12px;color:#888;">⏳ Firma della licenza...</span>';
     try {
         const params = new URLSearchParams({
-            action: 'emetti_licenza', canone_id: idCanone, strumenti: strumenti.join(','),
+            action: cambio ? 'cambia_utenti_licenza' : 'emetti_licenza', canone_id: idCanone, strumenti: strumenti.join(','),
             utenti: document.getElementById(`lic-utenti-${idCanone}`).value || '',
             scadenza: document.getElementById(`lic-scad-${idCanone}`).value || '',
             kleos: (document.querySelector(`input[name="lic-kleos-${idCanone}"]:checked`) || {}).value || '1',
             note: document.getElementById(`lic-note-${idCanone}`).value || ''
         });
+        if (cambio) {
+            params.set('prezzo_utente', String(prezzo));
+            params.set('proforma', document.getElementById(`lic-proforma-${idCanone}`).checked ? '1' : '0');
+        }
         const res = await fetch(`${getAPIUrl()}?${params.toString()}`);
         const result = await res.json();
         if (!result.success) throw new Error(result.error || 'Errore emissione');
@@ -1733,6 +1768,8 @@ async function emettiLicenzaCanone(idCanone, scadenza) {
             <div style="font-size:12px;color:#28a745;font-weight:600;margin-bottom:4px;">✓ Licenza ${_escControllo(result.licenza.id)} emessa${result.depositata
                 ? ' e inviata: K-Tools dello studio la prende da solo entro un\'ora (subito con Impostazioni → Licenza → «Controlla adesso»). Il codice serve solo per un K-Tools nuovo o mai collegato.'
                 : ': NON inviata al sito (' + _escControllo(result.errore_deposito || '') + '). Copia il codice e incollalo in K-Tools → Impostazioni → Licenza.'}</div>
+            ${result.cambio ? `<div style="font-size:12px;margin-bottom:4px;">Utenti da ${result.cambio.prima} a ${result.cambio.dopo}: ${_escControllo(result.cambio.fatti.join(' · '))}</div>`
+                + result.cambio.avvisi.map(a => `<div style="font-size:12px;color:#dc3545;font-weight:600;margin-bottom:4px;">${_escControllo(a)}</div>`).join('') : ''}
             <textarea readonly rows="4" style="width:100%;font-family:monospace;font-size:11px;">${_escControllo(result.licenza.codice)}</textarea>`;
     } catch (e) {
         esito.innerHTML = `<span style="color:#dc3545;font-size:12px;">Errore: ${_escControllo(e.message)}</span>`;
@@ -3434,6 +3471,7 @@ if (typeof window !== 'undefined') {
     window.salvaModificaCanone = salvaModificaCanone;
     window.togglePrezzoDaDefinire = togglePrezzoDaDefinire;
     window.emettiLicenzaCanone = emettiLicenzaCanone;
+    window.mostraCambioUtenti = mostraCambioUtenti;
     window.copiaLicenza = copiaLicenza;
     window.eliminaLicenzaCanone = eliminaLicenzaCanone;
     window.sospendiLicenzaCanone = sospendiLicenzaCanone;
