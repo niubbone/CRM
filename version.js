@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.79.0';
+export const VERSION = '4.79.1';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.79.1",
+    date: "13/12/2026",
+    type: "feature",
+    changes: [ "Vendite: Scadenze e Incassi sono le prime due card, con il fondo color sabbia perché non sono vendite; i contratti di servizi Kleos hanno l'icona del cappello accademico" ]
+  },
   {
     version: "4.79.0",
     date: "11/12/2026",
