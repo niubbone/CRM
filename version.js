@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.79.1';
+export const VERSION = '4.79.2';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.79.2",
+    date: "13/12/2026",
+    type: "fix",
+    changes: [ "Vendite: niente fondo color sabbia, Scadenze e Incassi sono separate dalle vendite da una riga" ]
+  },
   {
     version: "4.79.1",
     date: "13/12/2026",
