@@ -357,10 +357,12 @@ function contrattoPerId(id) {
 
 async function inviaContratto(id) {
     const c = contrattoPerId(id);
-    if (!c || !confirm(`Inviare il contratto ${id} a ${c.nomeCliente}?\n\nParte un'email all'indirizzo della scheda cliente, con il contratto e il listino allegati.`)) return;
+    if (!c || !confirm(`Inviare il contratto ${id} a ${c.nomeCliente}?\n\nParte un'email all'indirizzo della scheda cliente, con il contratto allegato.`)) return;
+    // 14/12/2026: il listino si allega solo se serve (di solito il cliente l'ha già)
+    const conListino = confirm(`Allegare anche il listino (Allegato A)?\n\nOK = sì, Annulla = solo il contratto (la mail dice che il listino è quello già inviato).`);
     try {
-        const r = await chiamaQodnet('send_contratto', { id });
-        alert(`✅ Contratto ${id} inviato a ${r.destinatario}.` + (r.avvisi && r.avvisi.length ? '\n\n⚠️ ' + r.avvisi.join('\n⚠️ ') : ''));
+        const r = await chiamaQodnet('send_contratto', { id, allega_listino: conListino ? 'SI' : 'NO' });
+        alert(`✅ Contratto ${id} inviato a ${r.destinatario}${r.listino ? ', con il listino' : ', senza listino'}.` + (r.avvisi && r.avvisi.length ? '\n\n⚠️ ' + r.avvisi.join('\n⚠️ ') : ''));
         dopoScritturaContratti();
     } catch (error) {
         alert('❌ Errore: ' + error.message);

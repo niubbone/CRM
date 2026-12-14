@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.79.2';
+export const VERSION = '4.79.3';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.79.3",
+    date: "14/12/2026",
+    type: "feature",
+    changes: [ "Contratti: all'invio si sceglie se allegare il listino; di default parte solo il contratto" ]
+  },
   {
     version: "4.79.2",
     date: "13/12/2026",
