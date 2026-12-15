@@ -506,6 +506,12 @@ function openVenditaModal(tipo) {
         if (descrizioneGroup) descrizioneGroup.style.display = 'none';
         if (noteGroup) noteGroup.style.display = 'block';
     }
+    // titolare della firma (15/12/2026): solo per le firme, vuoto a ogni apertura
+    const titolareGroup = document.getElementById('venditaTitolareGroup');
+    if (titolareGroup) titolareGroup.style.display = tipo === 'firma' ? 'block' : 'none';
+    ['venditaTitolare', 'venditaTitolareCf', 'venditaTitolarePiva'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = '';
+    });
     
     modal.classList.add('active');
 }
@@ -648,7 +654,11 @@ async function submitVendita(e) {
             action = 'insert_firma';
             const tipoFirma = document.getElementById('venditaTipoFirma').value;
             const note = document.getElementById('venditaNote')?.value || '';
-            params += `&tipo=${tipoFirma}&durata_anni=${durataAnni}&note=${encodeURIComponent(note)}`;
+            const val = id => (document.getElementById(id)?.value || '').trim();
+            params += `&tipo=${tipoFirma}&durata_anni=${durataAnni}&note=${encodeURIComponent(note)}`
+                + `&titolare=${encodeURIComponent(val('venditaTitolare'))}`
+                + `&cf_titolare=${encodeURIComponent(val('venditaTitolareCf'))}`
+                + `&piva_titolare=${encodeURIComponent(val('venditaTitolarePiva'))}`;
         }
         
         const response = await fetch(`${getAPIUrl()}?action=${action}&${params}`);
@@ -2011,6 +2021,7 @@ function filterFirme() {
 }
 
 function renderFirme(firme) {
+    firmeUltime = firme || [];
     const container = document.getElementById('firmeContainer');
     if (!container) return;
 
@@ -2053,7 +2064,10 @@ function renderFirme(firme) {
                 <span class="storico-id">${f.idFirma} &nbsp;<span style="color:#888;font-weight:400;font-size:13px;">${f.tipo}</span></span>
                 ${statoBadge}
             </div>
-            <div class="storico-descrizione" style="color:#555;">${f.nomeCliente}</div>
+            <div class="storico-descrizione" style="color:#555;">${f.titolare
+                ? `<strong>${escHtmlFirma(f.titolare)}</strong> <span style="color:#888;">— paga ${escHtmlFirma(f.nomeCliente)}</span>`
+                : f.nomeCliente}</div>
+            ${(f.cfTitolare || f.pivaTitolare) ? `<div class="storico-date" style="color:#666;">${[f.cfTitolare ? 'C.F. ' + escHtmlFirma(f.cfTitolare) : '', f.pivaTitolare ? 'P.IVA ' + escHtmlFirma(f.pivaTitolare) : ''].filter(Boolean).join(' · ')}</div>` : ''}
             <div class="firma-card-body">
                 <div class="firma-stat">
                     <span class="storico-stat-label">Inizio</span>
@@ -2076,6 +2090,9 @@ function renderFirme(firme) {
                 : (isAttivo ? `<div class="storico-actions"><button class="btn-small" style="background:#e8f4fd;color:#0c63e4;" onclick="openFirmaFatturaModal('${f.idFirma}', '${f.nomeCliente}', '${f.tipo}')"><i class="fas fa-clipboard"></i> Registra fattura</button></div>` : '')}
             ${(isAttivo || f.idPrecedente) ? `
             <div class="storico-actions">
+                ${isAttivo ? `<button class="btn-small" onclick="modificaTitolareFirma('${f.idFirma}')">
+                    <i class="fas fa-user-pen"></i> Titolare
+                </button>` : ''}
                 ${isAttivo ? `<button class="btn-small btn-storico-detail"
                     onclick="openRinnovoModal('${f.idFirma}', 'FIRMA')">
                     <i class="fas fa-arrows-rotate"></i> Rinnova
@@ -2480,6 +2497,56 @@ function stampaPacchettoRiepilogo(idPacchetto, nomeCliente, descrizione, rows, t
     win.document.write(html);
     win.document.close();
 }
+
+// =======================================================================
+// === TITOLARE DELLA FIRMA (15/12/2026) ===
+// =======================================================================
+// Il cliente è chi paga; il titolare è la persona a cui è intestato il dispositivo.
+
+function escHtmlFirma(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+let firmeUltime = [];
+
+function modificaTitolareFirma(idFirma) {
+    const f = firmeUltime.find(x => x.idFirma === idFirma) || {};
+    const fondo = document.createElement('div');
+    fondo.className = 'modal active';
+    fondo.innerHTML = `<div class="modal-content" style="max-width:460px;">
+        <h3 style="margin-top:0;">Titolare della firma ${escHtmlFirma(idFirma)}</h3>
+        <p style="color:#666;margin-top:0;">Paga: ${escHtmlFirma(f.nomeCliente || '')}. Lascia vuoto il nome se il titolare è il cliente stesso.</p>
+        <div class="form-group"><label>Titolare</label><input type="text" id="titNome" value="${escHtmlFirma(f.titolare || '')}" placeholder="Es. Avv. Mario Rossi"></div>
+        <div class="form-group"><label>Codice fiscale</label><input type="text" id="titCf" value="${escHtmlFirma(f.cfTitolare || '')}" style="text-transform:uppercase;"></div>
+        <div class="form-group"><label>Partita IVA</label><input type="text" id="titPiva" value="${escHtmlFirma(f.pivaTitolare || '')}"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" class="btn-small" id="titAnnulla">Annulla</button>
+            <button type="button" class="btn-primary" id="titSalva" style="width:auto;">Salva</button>
+        </div></div>`;
+    document.body.appendChild(fondo);
+    const chiudi = () => fondo.remove();
+    fondo.querySelector('#titAnnulla').addEventListener('click', chiudi);
+    fondo.addEventListener('click', e => { if (e.target === fondo) chiudi(); });
+    fondo.querySelector('#titSalva').addEventListener('click', async () => {
+        const btn = fondo.querySelector('#titSalva');
+        btn.disabled = true; btn.textContent = 'Salvataggio...';
+        const v = id => encodeURIComponent(fondo.querySelector(id).value.trim());
+        try {
+            const r = await fetch(`${getAPIUrl()}?action=update_titolare_firma&firma_id=${encodeURIComponent(idFirma)}`
+                + `&titolare=${v('#titNome')}&cf_titolare=${v('#titCf')}&piva_titolare=${v('#titPiva')}`);
+            const res = await r.json();
+            if (!res.success) throw new Error(res.error || 'Errore sconosciuto');
+            window.markTabDirty && window.markTabDirty('vendite');
+            chiudi();
+            riepilogoLoaded.firme = false;
+            loadFirmeRiepilogo();
+        } catch (err) {
+            alert('❌ Errore: ' + err.message);
+            btn.disabled = false; btn.textContent = 'Salva';
+        }
+    });
+}
+window.modificaTitolareFirma = modificaTitolareFirma;
 
 // =======================================================================
 // === FATTURA FIRMA DIGITALE ===

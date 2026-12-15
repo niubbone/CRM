@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.79.3';
+export const VERSION = '4.80.0';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.80.0",
+    date: "15/12/2026",
+    type: "feature",
+    changes: [ "Firme digitali: titolare della firma (nome, codice fiscale, partita IVA) quando paga un altro, ad esempio lo studio per un suo avvocato; si indica nella nuova firma o con il pulsante «Titolare» nell'elenco", "Firme digitali: la fattura registrata nel sezionale C non ha più la ritenuta" ]
+  },
   {
     version: "4.79.3",
     date: "14/12/2026",
