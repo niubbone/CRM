@@ -509,7 +509,7 @@ function openVenditaModal(tipo) {
     // titolare della firma (15/12/2026): solo per le firme, vuoto a ogni apertura
     const titolareGroup = document.getElementById('venditaTitolareGroup');
     if (titolareGroup) titolareGroup.style.display = tipo === 'firma' ? 'block' : 'none';
-    ['venditaTitolare', 'venditaTitolareCf', 'venditaTitolarePiva'].forEach(id => {
+    ['venditaTitolare', 'venditaTitolareCf', 'venditaTitolarePiva', 'venditaTitolareNascita'].forEach(id => {
         const el = document.getElementById(id); if (el) el.value = '';
     });
     
@@ -658,7 +658,8 @@ async function submitVendita(e) {
             params += `&tipo=${tipoFirma}&durata_anni=${durataAnni}&note=${encodeURIComponent(note)}`
                 + `&titolare=${encodeURIComponent(val('venditaTitolare'))}`
                 + `&cf_titolare=${encodeURIComponent(val('venditaTitolareCf'))}`
-                + `&piva_titolare=${encodeURIComponent(val('venditaTitolarePiva'))}`;
+                + `&piva_titolare=${encodeURIComponent(val('venditaTitolarePiva'))}`
+                + `&nascita_titolare=${encodeURIComponent(val('venditaTitolareNascita'))}`;
         }
         
         const response = await fetch(`${getAPIUrl()}?action=${action}&${params}`);
@@ -2067,7 +2068,7 @@ function renderFirme(firme) {
             <div class="storico-descrizione" style="color:#555;">${f.titolare
                 ? `<strong>${escHtmlFirma(f.titolare)}</strong> <span style="color:#888;">— paga ${escHtmlFirma(f.nomeCliente)}</span>`
                 : f.nomeCliente}</div>
-            ${(f.cfTitolare || f.pivaTitolare) ? `<div class="storico-date" style="color:#666;">${[f.cfTitolare ? 'C.F. ' + escHtmlFirma(f.cfTitolare) : '', f.pivaTitolare ? 'P.IVA ' + escHtmlFirma(f.pivaTitolare) : ''].filter(Boolean).join(' · ')}</div>` : ''}
+            ${(f.cfTitolare || f.pivaTitolare || f.nascitaTitolare) ? `<div class="storico-date" style="color:#666;">${[f.cfTitolare ? 'C.F. ' + escHtmlFirma(f.cfTitolare) : '', f.pivaTitolare ? 'P.IVA ' + escHtmlFirma(f.pivaTitolare) : '', f.nascitaTitolare ? 'nato/a il ' + escHtmlFirma(f.nascitaTitolare) : ''].filter(Boolean).join(' · ')}</div>` : ''}
             <div class="firma-card-body">
                 <div class="firma-stat">
                     <span class="storico-stat-label">Inizio</span>
@@ -2511,14 +2512,16 @@ let firmeUltime = [];
 
 function modificaTitolareFirma(idFirma) {
     const f = firmeUltime.find(x => x.idFirma === idFirma) || {};
+    const daGg = s => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s || ''); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
     const fondo = document.createElement('div');
     fondo.className = 'modal active';
     fondo.innerHTML = `<div class="modal-content" style="max-width:460px;">
         <h3 style="margin-top:0;">Titolare della firma ${escHtmlFirma(idFirma)}</h3>
-        <p style="color:#666;margin-top:0;">Paga: ${escHtmlFirma(f.nomeCliente || '')}. Lascia vuoto il nome se il titolare è il cliente stesso.</p>
+        <p style="color:#666;margin-top:0;">Paga: ${escHtmlFirma(f.nomeCliente || '')}. Lascia vuoto il nome se il titolare è il cliente stesso. Nessun campo è obbligatorio.</p>
         <div class="form-group"><label>Titolare</label><input type="text" id="titNome" value="${escHtmlFirma(f.titolare || '')}" placeholder="Es. Avv. Mario Rossi"></div>
         <div class="form-group"><label>Codice fiscale</label><input type="text" id="titCf" value="${escHtmlFirma(f.cfTitolare || '')}" style="text-transform:uppercase;"></div>
         <div class="form-group"><label>Partita IVA</label><input type="text" id="titPiva" value="${escHtmlFirma(f.pivaTitolare || '')}"></div>
+        <div class="form-group"><label>Data di nascita</label><input type="date" id="titNascita" value="${daGg(f.nascitaTitolare)}"></div>
         <div style="display:flex;gap:8px;justify-content:flex-end;">
             <button type="button" class="btn-small" id="titAnnulla">Annulla</button>
             <button type="button" class="btn-primary" id="titSalva" style="width:auto;">Salva</button>
@@ -2533,7 +2536,7 @@ function modificaTitolareFirma(idFirma) {
         const v = id => encodeURIComponent(fondo.querySelector(id).value.trim());
         try {
             const r = await fetch(`${getAPIUrl()}?action=update_titolare_firma&firma_id=${encodeURIComponent(idFirma)}`
-                + `&titolare=${v('#titNome')}&cf_titolare=${v('#titCf')}&piva_titolare=${v('#titPiva')}`);
+                + `&titolare=${v('#titNome')}&cf_titolare=${v('#titCf')}&piva_titolare=${v('#titPiva')}&nascita_titolare=${v('#titNascita')}`);
             const res = await r.json();
             if (!res.success) throw new Error(res.error || 'Errore sconosciuto');
             window.markTabDirty && window.markTabDirty('vendite');

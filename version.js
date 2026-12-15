@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.80.0';
+export const VERSION = '4.80.1';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.80.1",
+    date: "15/12/2026",
+    type: "feature",
+    changes: [ "Firme digitali: data di nascita del titolare, come gli altri dati facoltativa" ]
+  },
   {
     version: "4.80.0",
     date: "15/12/2026",
