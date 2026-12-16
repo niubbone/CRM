@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.81.0';
+export const VERSION = '4.82.0';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.82.0",
+    date: "16/12/2026",
+    type: "feature",
+    changes: [ "Proforma: la causale segue quello che selezioni. Solo canoni: una riga per canone (K-Tools «licenza d'uso annuale dal … al …», gli altri descrizione e periodo); con interventi la dicitura degli interventi e sotto i canoni. Con un canone K-Tools il sezionale C è già spuntato" ]
+  },
   {
     version: "4.81.0",
     date: "16/12/2026",

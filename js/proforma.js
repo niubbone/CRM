@@ -273,7 +273,25 @@ export function proceedToStep3() {
     dateFormatted = lastDate.toLocaleDateString('it-IT');
   }
   
-  document.getElementById('proforma_causale').value = `Per interventi, consulenze e formazione al ${dateFormatted}`;
+  // 16/12/2026: causale sensibile al contesto. Solo canoni → le loro righe (K-Tools: «… – licenza d'uso
+  // annuale dal … al …», altri: «Descrizione dal … al …»); con interventi → la dicitura degli interventi
+  // e sotto le righe dei canoni. Canone K-Tools → sezionale C obbligatorio (il backend lo impone comunque).
+  const canoniSel = (window.currentCanoniData || []).filter(c => window.selectedCanoni?.includes(c.rowIndex));
+  const righeCanoni = canoniSel.map(c => c.rigaCausale || c.descrizione || 'Canone');
+  const interventi = (window.selectedTimesheet?.length || 0) > 0;
+  const causale = interventi
+    ? [`Per interventi, consulenze e formazione al ${dateFormatted}`, ...righeCanoni].join('\n')
+    : righeCanoni.join('\n');
+  const campo = document.getElementById('proforma_causale');
+  campo.value = causale;
+  campo.rows = Math.max(2, causale.split('\n').length);
+  const sezC = document.getElementById('sezionale_c');
+  const conKtools = canoniSel.some(c => c.ktools);
+  if (sezC) {
+    if (conKtools) sezC.checked = true;
+    sezC.disabled = conKtools;
+    sezC.title = conKtools ? 'I canoni K-Tools vanno sempre nel sezionale C' : '';
+  }
   
   updateProformaTotals();
   showProformaStep(3);
