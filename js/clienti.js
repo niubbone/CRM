@@ -215,6 +215,9 @@ async function loadClienteDetail(clienteId) {
                 qodnetSection.style.display = 'none';
             }
 
+            // Kleos API (16/12/2026)
+            mostraKleosApi(data.cliente, data.kleosApi || null);
+
             resetMovimentiSection();
 
             document.getElementById('cliente-prodotti-section').scrollIntoView({ behavior: 'smooth' });
@@ -1759,6 +1762,81 @@ window.chiudiScalaExtraModal    = chiudiScalaExtraModal;
  * @param {{servizi: Array, unaTantum: Array}} dati
  * @returns {string} html, vuoto se non c'è nulla
  */
+// =======================================================================
+// === KLEOS API DEL CLIENTE (16/12/2026) ===
+// =======================================================================
+// Dati non segreti dell'app registrata sul portale WK. Il Client secret NON sta nel CRM: resta nel
+// file delle chiavi sul PC (K-Tools\Programma\dati\kleos_api\<cartella>\credenziali.env).
+const KLEOS_API_CAMPI = [
+    ['app', 'App', 'Nome dell\'app sul portale WK'],
+    ['clientId', 'Client ID', ''],
+    ['serviceAccount', 'Service account', 'membro di Kleos con il modulo Web API'],
+    ['organizzazione', 'Organizzazione', 'sul portale WK'],
+    ['moduli', 'Moduli', 'es. Web API, Advanced Web API'],
+    ['registrataIl', 'Registrata il', 'gg/mm/aaaa'],
+    ['scadenzaSecret', 'Scadenza secret', 'se WK la indica'],
+    ['cartellaChiavi', 'Cartella chiavi', 'sottocartella di dati\\kleos_api, es. maggio'],
+    ['note', 'Note', '']
+];
+const KLEOS_API_PARAM = { app: 'app', clientId: 'client_id', serviceAccount: 'service_account', organizzazione: 'organizzazione',
+    moduli: 'moduli', registrataIl: 'registrata_il', scadenzaSecret: 'scadenza_secret', cartellaChiavi: 'cartella_chiavi', note: 'note' };
+
+function escKA(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function mostraKleosApi(cliente, accesso, modifica) {
+    const sez = document.getElementById('cliente-kleosapi-section');
+    const box = document.getElementById('cliente-kleosapi-content');
+    if (!sez || !box) return;
+    sez.style.display = 'block';
+    const a = accesso || {};
+    if (!modifica) {
+        if (!accesso) {
+            box.innerHTML = `<p class="empty-state" style="margin:0 0 8px;">Nessun accesso alle API di Kleos registrato.</p>
+                <button type="button" class="btn-small" id="kaNuovo"><i class="fas fa-plus"></i> Registra accesso</button>`;
+        } else {
+            box.innerHTML = `<div style="background:#fff;border:1px solid #dee2e6;border-radius:10px;padding:12px 16px;">
+                <div style="display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font-size:14px;">
+                ${KLEOS_API_CAMPI.filter(([k]) => a[k]).map(([k, et]) => `<span style="color:#6c757d;">${et}</span><span style="word-break:break-all;">${escKA(a[k])}</span>`).join('')}
+                <span style="color:#6c757d;">Client secret</span><span style="color:#6c757d;">solo nel file delle chiavi sul PC, non nel CRM</span>
+                </div>
+                <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span style="font-size:12px;color:#adb5bd;">${a.aggiornatoIl ? 'aggiornato il ' + escKA(a.aggiornatoIl) : ''}</span>
+                    <button type="button" class="btn-small" id="kaModifica"><i class="fas fa-pen"></i> Modifica</button>
+                </div></div>`;
+        }
+        const b = box.querySelector('#kaNuovo, #kaModifica');
+        if (b) b.addEventListener('click', () => mostraKleosApi(cliente, accesso, true));
+        return;
+    }
+    box.innerHTML = `<div style="background:#fff;border:1px solid #dee2e6;border-radius:10px;padding:12px 16px;">
+        ${KLEOS_API_CAMPI.map(([k, et, ph]) => `<div class="form-group" style="margin-bottom:8px;"><label>${et}</label>
+            ${k === 'note' ? `<textarea id="ka_${k}" rows="3" placeholder="${escKA(ph)}">${escKA(a[k])}</textarea>`
+                           : `<input type="text" id="ka_${k}" value="${escKA(a[k])}" placeholder="${escKA(ph)}">`}</div>`).join('')}
+        <p style="font-size:12px;color:#6c757d;margin:4px 0 10px;">Il Client secret non va qui: resta nel file delle chiavi sul PC.</p>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" class="btn-small" id="kaAnnulla">Annulla</button>
+            <button type="button" class="btn-primary" id="kaSalva" style="width:auto;">Salva</button>
+        </div></div>`;
+    box.querySelector('#kaAnnulla').addEventListener('click', () => mostraKleosApi(cliente, accesso));
+    box.querySelector('#kaSalva').addEventListener('click', async () => {
+        const btn = box.querySelector('#kaSalva');
+        btn.disabled = true; btn.textContent = 'Salvataggio...';
+        let url = `${CONFIG.APPS_SCRIPT_URL}?action=save_kleos_api&cliente_id=${encodeURIComponent(cliente.id)}`;
+        KLEOS_API_CAMPI.forEach(([k]) => { url += `&${KLEOS_API_PARAM[k]}=${encodeURIComponent(box.querySelector('#ka_' + k).value.trim())}`; });
+        try {
+            const res = await (await fetch(url)).json();
+            if (!res.success) throw new Error(res.error || 'Errore sconosciuto');
+            mostraKleosApi(cliente, res.accesso);
+            showNotification('clienti-info', '✅ Accesso Kleos API salvato', 'success');
+        } catch (err) {
+            btn.disabled = false; btn.textContent = 'Salva';
+            showNotification('clienti-info', '❌ ' + err.message, 'error');
+        }
+    });
+}
+
 function renderQODNETCliente(dati) {
     const servizi = (dati && dati.servizi) || [];
     const unaTantum = (dati && dati.unaTantum) || [];

@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.80.1';
+export const VERSION = '4.81.0';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.81.0",
+    date: "16/12/2026",
+    type: "feature",
+    changes: [ "Clienti: sezione «Kleos API» con i dati dell'app registrata sul portale (nome, Client ID, service account, moduli, cartella delle chiavi); il Client secret resta solo sul PC" ]
+  },
   {
     version: "4.80.1",
     date: "15/12/2026",
