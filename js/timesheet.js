@@ -115,7 +115,8 @@ function populateFormFields() {
     'Da fatturare',
     'Scala da pacchetto',
     'Incluso nel canone',
-    'Startup Kleos'
+    'Startup Kleos',
+    'Omaggio'            // ore lasciate traccia ma non addebitate (17/12/2026)
   ];
 
   // Popola select con configurazioni
@@ -132,6 +133,7 @@ function populateFormFields() {
     // ⭐ FILTRO: Se è mod_addebito, mostra solo opzioni inseribili
     if (id === 'mod_addebito') {
       options = options.filter(item => MOD_ADDEBITO_INSERIBILI.includes(item));
+      if (!options.includes('Omaggio')) options = options.concat('Omaggio');
     }
     
     if (options && Array.isArray(options) && options.length > 0) {

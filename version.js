@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.82.0';
+export const VERSION = '4.83.0';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.83.0",
+    date: "17/12/2026",
+    type: "feature",
+    changes: [ "Timesheet: «Omaggio» fra le modalità di addebito, anche modificando un intervento già registrato. La riga resta come traccia ma non risulta più da fatturare e il costo va a zero; filtro «Omaggio» nell'elenco" ]
+  },
   {
     version: "4.82.0",
     date: "16/12/2026",
