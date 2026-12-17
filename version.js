@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.83.0';
+export const VERSION = '4.84.0';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.84.0",
+    date: "17/12/2026",
+    type: "fix",
+    changes: [ "Timesheet: «Modalità addebito» nella finestra di modifica (matita), fra Da fatturare e Omaggio; con Omaggio il costo va a zero, tornando Da fatturare si ricalcola. Gli altri stati si vedono ma non si cambiano da lì. «Omaggio» tolto dal modulo di inserimento" ]
+  },
   {
     version: "4.83.0",
     date: "17/12/2026",

@@ -2552,6 +2552,12 @@ function toggleOptionalFields() {
                         <input type="number" id="ts-costo" class="form-control" step="0.01" min="0">
                     </div>
                 </div>
+                <!-- 17/12/2026: da fatturare ↔ omaggio anche da qui; gli altri stati si leggono e basta -->
+                <div class="form-group" id="ts-addebito-gruppo">
+                    <label for="ts-addebito">Modalità addebito</label>
+                    <select id="ts-addebito" class="form-control"></select>
+                    <small id="ts-addebito-nota" style="color:#6c757d;"></small>
+                </div>
                 
                 <div class="btn-row">
                     <button type="submit" class="btn btn-primary">

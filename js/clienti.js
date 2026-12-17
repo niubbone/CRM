@@ -1306,6 +1306,18 @@ async function editTimesheet(rowIndex, idIntervento) {
         document.getElementById('ts-modalita').value = ts.modEsecuzione;
         document.getElementById('ts-chiamata').value = ts.chiamata || '';
         document.getElementById('ts-costo').value = ts.costo;
+        // Modalità addebito: si sceglie solo fra Da fatturare e Omaggio; gli altri stati
+        // (pacchetto, canone, proformato, fatturato…) si vedono ma non si cambiano da qui
+        const selAdd = document.getElementById('ts-addebito');
+        const modOra = (ts.modAddebito || '').trim();
+        const scegli = ['Da fatturare', 'Omaggio'];
+        const libera = scegli.includes(modOra);
+        selAdd.innerHTML = (libera ? scegli : [modOra || '—'])
+            .map(v => `<option value="${v}" ${v === modOra ? 'selected' : ''}>${v}</option>`).join('');
+        selAdd.disabled = !libera;
+        document.getElementById('ts-addebito-nota').textContent = libera
+            ? 'Omaggio: la riga resta come traccia, costo a zero, non si fattura.'
+            : 'Non si cambia da qui.';
 
         // Banner
         const banner = document.getElementById('ts-extra-banner');
@@ -1370,6 +1382,8 @@ async function saveTimesheetChanges(event) {
             chiamata:       document.getElementById('ts-chiamata').value,
             costo:          document.getElementById('ts-costo').value
         };
+        const selAddebito = document.getElementById('ts-addebito');
+        if (selAddebito && !selAddebito.disabled) formData.modAddebito = selAddebito.value;
 
         let body, successMsg;
 
