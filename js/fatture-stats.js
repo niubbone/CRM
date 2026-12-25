@@ -2,9 +2,9 @@
 // === Studio Smart CRM - Statistiche Fatture ===
 // =======================================================================
 // Andamento per anno e confronto mese per mese tra due anni, in SVG senza
-// librerie (funziona anche offline). Valore = Importo_Totale, lo stesso del
-// riquadro «Totale fatturato»: è l'unico presente anche nelle fatture storiche,
-// che non hanno imponibile. Le note di credito (totale negativo) si sottraggono.
+// librerie (funziona anche offline). Valore = IMPONIBILE (25/12/2026): il totale del
+// sezionale A è al netto della ritenuta 20%, quello del C no, e a parità di lavoro un anno
+// in C sembrerebbe più alto di quasi il 20%. Le note di credito si sottraggono.
 
 let _statsFatture = null;         // tutte le fatture, scaricate una volta per apertura
 let _statsAperte = false;
@@ -12,6 +12,23 @@ let _statsLarghezza = 720;        // larghezza del grafico = quella del riquadro
 
 const STATS_MESI = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
 const STATS_COLORI = { a: '#2a78d6', b: '#eb6834' };   // palette validata (CVD ΔE 24.7)
+
+// Fatture storiche (2019 → 16/A-2026): nel foglio c'è solo il totale, al netto della ritenuta:
+// imponibile = totale / 1,02 (+22% IVA, -20% ritenuta). Verificato sui PDF il 25/12/2026.
+// Eccezioni: senza ritenuta (/ 1,22), provvigioni 1/B-2022 (ritenuta 23% sul 50%), esenti.
+const STATS_DIVISORE_STORICO = {
+  '30/A-2020': 1.22, '16/A-2021': 1.22, '17/A-2021': 1.22, '21/A-2021': 1.22, '23/A-2022': 1.22,
+  '48/A-2025': 1.22, '54/A-2025': 1.22, '1/B-2022': 1.105, '46/A-2025': 1, '47/A-2025': 1
+};
+
+/** Imponibile di una fattura: quello registrato, o ricavato dal totale per le storiche */
+function statsImponibile(f) {
+  const registrato = parseFloat(f.imponibile) || 0;
+  if (registrato) return registrato;
+  const numero = (f.nFattura || '').toString().trim().toUpperCase().replace(/^0+/, '');
+  const divisore = STATS_DIVISORE_STORICO[numero] || 1.02;
+  return Math.round((parseFloat(f.totale) || 0) / divisore * 100) / 100;
+}
 
 function statsEuro(n, decimali) {
   const d = decimali === undefined ? 0 : decimali;
@@ -54,7 +71,7 @@ async function caricaStatisticheFatture() {
     if (!result.success) throw new Error(result.error || 'Errore caricamento');
     _statsFatture = (result.data || []).map(f => {
       const p = (f.dataFattura || '').split('/');
-      return { anno: parseInt(p[2]) || 0, mese: (parseInt(p[1]) || 0) - 1, giorno: parseInt(p[0]) || 0, totale: parseFloat(f.totale) || 0 };
+      return { anno: parseInt(p[2]) || 0, mese: (parseInt(p[1]) || 0) - 1, giorno: parseInt(p[0]) || 0, imponibile: statsImponibile(f) };
     });
     renderStatisticheFatture();
   } catch (error) {
@@ -68,9 +85,9 @@ function statsAggrega() {
   let senzaData = 0;
   _statsFatture.forEach(f => {
     if (!f.anno || f.mese < 0) { senzaData++; return; }
-    perAnno[f.anno] = (perAnno[f.anno] || 0) + f.totale;
+    perAnno[f.anno] = (perAnno[f.anno] || 0) + f.imponibile;
     if (!perMese[f.anno]) perMese[f.anno] = new Array(12).fill(0);
-    perMese[f.anno][f.mese] += f.totale;
+    perMese[f.anno][f.mese] += f.imponibile;
   });
   const anni = Object.keys(perAnno).map(Number).sort((a, b) => a - b);
   return { perAnno, perMese, anni, senzaData };
@@ -91,7 +108,7 @@ function renderStatisticheFatture() {
   panel.innerHTML = `
     <div class="stats-box">
       <div class="stats-titolo">Andamento per anno</div>
-      <div class="stats-sotto">Totale fatturato (come nel riquadro in alto), note di credito sottratte</div>
+      <div class="stats-sotto">Imponibile fatturato, senza IVA e prima della ritenuta, note di credito sottratte. Il riquadro in alto mostra invece il netto a pagare.</div>
       ${statsRiquadroAnnoInCorso(perMese, annoCorr, oggi)}
       <div id="stats-grafico-anni"></div>
       ${statsTabellaAnni(perAnno, anni, annoCorr, oggi)}
@@ -111,7 +128,7 @@ function renderStatisticheFatture() {
     ${senzaData ? `<div class="stats-sotto" style="margin-top:4px;">${senzaData} ${senzaData === 1 ? 'fattura' : 'fatture'} senza data non ${senzaData === 1 ? 'è conteggiata' : 'sono conteggiate'} negli anni: se ne vedono i totali solo con «Tutti gli anni».</div>` : ''}`;
 
   document.getElementById('stats-grafico-anni').innerHTML =
-    statsGraficoBarre(anni.map(String), [{ nome: 'Totale', colore: STATS_COLORI.a, valori: anni.map(a => perAnno[a]) }],
+    statsGraficoBarre(anni.map(String), [{ nome: 'Imponibile', colore: STATS_COLORI.a, valori: anni.map(a => perAnno[a]) }],
       (i) => `<strong>${anni[i]}</strong><br>${statsEuro(perAnno[anni[i]], 2)}` +
              (i > 0 ? `<br>rispetto al ${anni[i - 1]}: ${statsVariazione(perAnno[anni[i]], perAnno[anni[i - 1]])}` : '') +
              (anni[i] === annoCorr ? '<br><em>anno in corso</em>' : ''),
@@ -123,7 +140,7 @@ function renderStatisticheFatture() {
 function statsPariPeriodo(anno, oggi) {
   const m = oggi.getMonth(), g = oggi.getDate();
   return _statsFatture.filter(f => f.anno === anno && (f.mese < m || (f.mese === m && f.giorno <= g)))
-    .reduce((s, f) => s + f.totale, 0);
+    .reduce((s, f) => s + f.imponibile, 0);
 }
 
 /** Anno in corso contro lo stesso periodo dell'anno prima: il confronto giusto a metà anno */
@@ -152,7 +169,7 @@ function statsTabellaAnni(perAnno, anni, annoCorr, oggi) {
       <td class="num stats-diff">${diff === null ? '—' : (diff >= 0 ? '+' : '−') + statsEuro(Math.abs(diff), 2)}</td>
       <td class="num">${prec !== undefined ? statsVariazione(att, prec) : '—'}${inCorso ? '<div class="stats-sotto">a pari periodo</div>' : ''}</td></tr>`;
   }).join('');
-  return `<table class="stats-tabella"><thead><tr><th>Anno</th><th class="num">Totale</th><th class="num stats-diff">Differenza</th><th class="num">Variazione</th></tr></thead><tbody>${righe}</tbody></table>`;
+  return `<table class="stats-tabella"><thead><tr><th>Anno</th><th class="num">Imponibile</th><th class="num stats-diff">Differenza</th><th class="num">Variazione</th></tr></thead><tbody>${righe}</tbody></table>`;
 }
 
 function renderConfrontoMesi() {

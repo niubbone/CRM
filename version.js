@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.84.1';
+export const VERSION = '4.85.0';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.85.0",
+    date: "25/12/2026",
+    type: "feature",
+    changes: [ "Statistiche fatture sull'imponibile invece che sul netto a pagare: i sezionali A (con ritenuta) e C (senza) sono ora confrontabili. Per le fatture storiche, che hanno solo il totale, l'imponibile è ricavato e verificato sui PDF 2019-2026" ]
+  },
   {
     version: "4.84.1",
     date: "25/12/2026",
