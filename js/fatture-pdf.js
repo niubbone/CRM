@@ -103,14 +103,76 @@ function scegliPdfFattura(nFattura) {
 function pulsantePdfFattura(f) {
   const stile = 'padding:3px 12px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;background:#fff;text-decoration:none;';
   if (f.pdfFileId) {
-    return `<a href="https://drive.google.com/file/d/${encodeURIComponent(f.pdfFileId)}/view" target="_blank" rel="noopener" title="Apri il PDF su Drive" style="${stile}color:#1976D2;border:1px solid #1976D2;"><i class="fas fa-file-pdf"></i> PDF</a>`;
+    return `<a href="https://drive.google.com/file/d/${encodeURIComponent(f.pdfFileId)}/view" target="_blank" rel="noopener" title="Apri il PDF su Drive" style="${stile}color:#1976D2;border:1px solid #1976D2;"><i class="fas fa-file-pdf"></i> PDF</a>
+      <button onclick="apriInvioPdf('${f.nFattura.replace(/'/g, "\\'")}')" title="${f.pdfInviato ? 'Già inviata il ' + testoSicuro_(f.pdfInviato) : 'Invia il PDF per email'}" style="${stile}color:#28a745;border:1px solid #28a745;"><i class="fas fa-envelope"></i> ${f.pdfInviato ? 'Reinvia' : 'Invia'}</button>`;
   }
   return `<button onclick="scegliPdfFattura('${f.nFattura.replace(/'/g, "\\'")}')" title="Manca il PDF: sceglilo o trascinalo in alto" style="${stile}color:#b45309;border:1px dashed #b45309;"><i class="fas fa-paperclip"></i> Aggiungi PDF</button>`;
+}
+
+function testoSicuro_(t) {
+  return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// --- Invio al cliente ------------------------------------------------------------------------
+
+/** Finestra con indirizzo e testo già pronti: la mail parte solo premendo «Invia» */
+function apriInvioPdf(nFattura) {
+  const f = (window._fattureElenco || []).find(x => x.nFattura === nFattura);
+  if (!f) return;
+  const nota = /\/NC-/i.test(nFattura);
+  document.getElementById('invio-pdf-numero').textContent = nFattura;
+  document.getElementById('invio-pdf-cliente').textContent = f.clienteAttuale || f.nomeCliente || '';
+  document.getElementById('invio-pdf-precedente').textContent = f.pdfInviato ? `Già inviata il ${f.pdfInviato}` : '';
+  document.getElementById('invio-pdf-destinatari').value = f.emailCliente || '';
+  document.getElementById('invio-pdf-messaggio').value =
+    `Gentile Cliente,\n\nin allegato trova copia ${nota ? 'della nota di credito' : 'della fattura'} n. ${nFattura}${f.dataFattura ? ' del ' + f.dataFattura : ''}.\n\n` +
+    `Si tratta di una copia di cortesia: il documento valido ai fini fiscali è quello elettronico trasmesso tramite il Sistema di Interscambio.`;
+  document.getElementById('invioPdfModal').classList.add('active');
+}
+
+function chiudiInvioPdf() {
+  document.getElementById('invioPdfModal').classList.remove('active');
+}
+
+async function inviaPdfCliente(event) {
+  event.preventDefault();
+  const nFattura = document.getElementById('invio-pdf-numero').textContent;
+  const pulsante = document.getElementById('invio-pdf-conferma');
+  if (pulsante.disabled) return;
+  pulsante.disabled = true;
+  pulsante.textContent = 'Invio in corso…';
+  try {
+    const response = await fetch(window.CONFIG?.APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        action: 'send_pdf_cliente',
+        n_fattura: nFattura,
+        destinatari: document.getElementById('invio-pdf-destinatari').value,
+        messaggio: document.getElementById('invio-pdf-messaggio').value
+      })
+    });
+    const r = await response.json();
+    if (!r.success) { alert('⚠️ Mail non inviata: ' + (r.error || 'errore')); return; }
+    chiudiInvioPdf();
+    alert(r._ripetizioneIgnorata
+      ? `La fattura ${r.nFattura} era già partita pochi minuti fa verso ${r.destinatari}: non l'ho inviata di nuovo.`
+      : `Fattura ${r.nFattura} inviata a ${r.destinatari}`);
+    window.markTabDirty && window.markTabDirty('fatture');
+    window.loadFattureList && window.loadFattureList();
+  } catch (error) {
+    // La risposta può perdersi anche a mail partita: niente nuovo invio alla cieca
+    alert('⚠️ Nessuna risposta dal server: la mail potrebbe essere partita. Controlla nella posta inviata di info@ prima di riprovare.');
+  } finally {
+    pulsante.disabled = false;
+    pulsante.textContent = 'Invia';
+  }
 }
 
 /** Riga sopra l'elenco: quante fatture (fra quelle mostrate) sono senza PDF */
 function aggiornaContoPdfMancanti(fatture) {
   const el = document.getElementById('fatture-pdf-mancanti');
+  window._fattureElenco = fatture || [];
   if (!el) return;
   const senza = (fatture || []).filter(f => !f.pdfFileId).map(f => f.nFattura);
   el.textContent = !senza.length ? '' :
@@ -183,4 +245,4 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 Object.assign(window, { numeroFatturaDaNomeFile, caricaPdfFatture, scegliPdfFattura, pulsantePdfFattura,
-  aggiornaContoPdfMancanti, scegliPdfConferma, azzeraPdfConferma, confermaPdfCoerente, caricaPdfConferma });
+  aggiornaContoPdfMancanti, apriInvioPdf, chiudiInvioPdf, inviaPdfCliente, scegliPdfConferma, azzeraPdfConferma, confermaPdfCoerente, caricaPdfConferma });

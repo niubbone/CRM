@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.86.0';
+export const VERSION = '4.87.0';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.87.0",
+    date: "25/12/2026",
+    type: "feature",
+    changes: [ "Fatture: pulsante \"Invia\" accanto a PDF. Manda la fattura in allegato all'indirizzo del cliente, che si può cambiare insieme al testo; sulla card resta quando e a chi è stata inviata" ]
+  },
   {
     version: "4.86.0",
     date: "25/12/2026",
