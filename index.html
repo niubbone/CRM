@@ -873,6 +873,12 @@
       <button onclick="resetFattureFilters()" style="padding:10px 14px;background:#e74c3c;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;box-sizing:border-box;margin-bottom:8px;white-space:nowrap;">✕ Reset</button>
     </div>
   </div>
+  <label id="fatture-pdf-zona" style="display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;border:1px dashed #adb5bd;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:#495057;cursor:pointer;">
+    <input type="file" accept="application/pdf,.pdf" multiple style="display:none;" onchange="caricaPdfFatture(this.files).finally(() => { this.value = ''; })">
+    <span><i class="fas fa-file-pdf" style="color:#1976D2;"></i> Trascina qui i PDF scaricati da Aruba, anche più di uno, o clicca per sceglierli</span>
+    <span id="fatture-pdf-mancanti" style="color:#b45309;"></span>
+    <strong id="fatture-pdf-stato" style="color:#1976D2;"></strong>
+  </label>
   <div id="fatture-list-container">
     <div style="padding:30px;text-align:center;color:#6c757d;">Seleziona la tab per caricare le fatture</div>
   </div>
@@ -2481,6 +2487,7 @@
 <script src="js/incassi.js"></script>
 <script src="js/fatture.js"></script>
 <script src="js/fatture-stats.js"></script>
+<script src="js/fatture-pdf.js"></script>
 <script type="module" src="js/clienti.js"></script>
 <script src="js/proforma-list.js"></script>
 <script src="js/home.js"></script>
@@ -2658,6 +2665,11 @@ function toggleOptionalFields() {
       
       <form id="fatturaForm" onsubmit="saveNumeroFattura(event)">
         <input type="hidden" id="fattura-n-proforma-hidden">
+
+        <label id="fattura-pdf-zona" style="display:block;border:1px dashed #adb5bd;border-radius:8px;padding:14px;margin-bottom:14px;font-size:13px;color:#495057;cursor:pointer;text-align:center;overflow-wrap:anywhere;">
+          <input type="file" id="fattura-pdf-input" accept="application/pdf,.pdf" style="display:none;" onchange="scegliPdfConferma(this.files)">
+          <i class="fas fa-file-pdf" style="color:#1976D2;"></i> <span id="fattura-pdf-testo">Trascina qui il PDF di Aruba, o clicca per sceglierlo (facoltativo)</span>
+        </label>
         
         <div class="form-group">
           <label>Numero Fattura *</label>

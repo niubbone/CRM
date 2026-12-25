@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.85.0';
+export const VERSION = '4.86.0';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.86.0",
+    date: "25/12/2026",
+    type: "feature",
+    changes: [ "PDF delle fatture: si trascina il file scaricato da Aruba nella conferma del numero fattura (che si compila da solo) o nella scheda Fatture, anche più di uno insieme. Il CRM lo salva su Drive in - FATTURE con il nome dello schema e lo collega; le fatture senza PDF sono segnalate" ]
+  },
   {
     version: "4.85.0",
     date: "25/12/2026",

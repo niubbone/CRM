@@ -277,6 +277,7 @@ function openFatturaModal(nProforma) {
   const numeroInput = document.getElementById('fattura-numero-input');
   numeroInput.value = '';
   numeroInput.dataset.proposto = '';
+  if (window.azzeraPdfConferma) window.azzeraPdfConferma();
   // numero proposto nel sezionale della proforma (C = senza ritenuta e 4%)
   const pf = (window.allProformeData || []).find(p => p.nProforma === nProforma);
   const sezionale = pf && pf.sezionale === 'C' ? 'C' : 'A';
@@ -324,6 +325,7 @@ async function saveNumeroFattura(event) {
     alert('⚠️ Inserisci il numero fattura');
     return;
   }
+  if (window.confermaPdfCoerente && !window.confermaPdfCoerente(numeroFattura)) return;
   
   // ✅ v3.3: Leggi checkbox pagato e data fattura
   const pagatoCheckbox = document.getElementById('fattura-pagato-checkbox');
@@ -366,6 +368,10 @@ async function saveNumeroFattura(event) {
     if (result.pacchetto) {
       conferma += `\n📦 Creato il pacchetto ${result.pacchetto.id_pacchetto} (${result.pacchetto.ore_totali} h)`;
       window.markTabDirty && window.markTabDirty('vendite');
+    }
+    if (window.caricaPdfConferma) {
+      submitBtn.textContent = '⏳ Salvataggio PDF...';
+      conferma += await window.caricaPdfConferma(numeroFattura);
     }
     if (result.avviso_pacchetto) conferma += `\n\n⚠️ ${result.avviso_pacchetto}`;
     alert(conferma);

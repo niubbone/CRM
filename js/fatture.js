@@ -44,6 +44,7 @@ function getFiltriAttivi() {
 function renderFattureList(fatture) {
   const container = document.getElementById('fatture-list-container');
   if (!container) return;
+  if (window.aggiornaContoPdfMancanti) window.aggiornaContoPdfMancanti(fatture);
   if (!fatture || fatture.length === 0) {
     container.innerHTML = '<div style="padding:40px;text-align:center;color:#6c757d;"><div style="font-size:48px;margin-bottom:12px;"><i class="fas fa-receipt" style="color:#dee2e6;"></i></div><p style="font-weight:bold;">Nessuna fattura trovata</p><p style="font-size:14px;">Prova a modificare i filtri o aggiungi una nuova fattura</p></div>';
     return;
@@ -78,6 +79,7 @@ function buildFatturaCard(f) {
           <span style="color:${tipoColor};font-size:12px;">${tipoText}</span>
           ${isNC ? `<span style="color:#dc3545;font-size:12px;font-weight:600;"><i class="fas fa-file-pen"></i> Nota di credito</span>` : ''}
           ${f.sezionale === 'C' && !isNC ? `<button onclick="scaricaXmlFattura('${f.nFattura.replace(/'/g, "\\'")}')" title="File XML della fattura elettronica da caricare su Aruba" style="background:#fff;color:#6f42c1;border:1px solid #6f42c1;padding:3px 12px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;"><i class="fas fa-file-code"></i> XML</button>` : ''}
+          ${window.pulsantePdfFattura ? window.pulsantePdfFattura(f) : ''}
         </div>
         <div style="text-align:right;flex-shrink:0;">
           <div style="font-size:12px;color:#6c757d;">${f.dataFattura || '—'}</div>
