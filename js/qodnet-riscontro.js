@@ -804,17 +804,45 @@ const QodnetRiscontro = (() => {
         } catch (e) { fine(); alert('❌ ' + e.message); }
     }
 
+    /**
+     * Dà alle righe della ricevuta nome e dettaglio del servizio già nel registro
+     * («MailFort – Email Security Gateway» → «MailFort / LibraESVA - …»): con un nome
+     * diverso il rinnovo sembrerebbe un servizio nuovo e il vecchio resterebbe scoperto.
+     * Solo se il servizio è uno e certo; ogni servizio si usa una volta sola.
+     */
+    function allineaAlRegistro(righe, servizi) {
+        const liberi = servizi.filter(s => s.stato !== 'Annullato' && s.stato !== 'Sostituito');
+        const stesso = (s, v) => famiglia(s.prodotto) === famiglia(v.prodotto)
+            && (famiglia(v.prodotto) !== 'hosting' || norm(s.prodotto) === norm(v.prodotto)); // Essential ≠ Professional
+        const esito = righe.map(v => Object.assign({}, v));
+        const usa = (v, s) => { v.prodotto = s.prodotto; v.dettaglio = s.dettaglio; v._ok = true; liberi.splice(liberi.indexOf(s), 1); };
+        const conPeriodo = () => esito.filter(v => v.periodo_inizio && !v._ok);
+        conPeriodo().forEach(v => {                       // prima i dettagli identici
+            const s = liberi.find(x => stesso(x, v) && norm(x.dettaglio) === norm(v.dettaglio));
+            if (s) usa(v, s);
+        });
+        conPeriodo().forEach(v => {                       // poi quelli con il dettaglio da una parte sola
+            const c = liberi.filter(x => stesso(x, v) && (!x.dettaglio || !v.dettaglio));
+            if (c.length === 1) usa(v, c[0]);
+        });
+        esito.forEach(v => { delete v._ok; });
+        return esito;
+    }
+
     async function registraPagamento(i, btn) {
         const p = pagamenti[i];
         const cliente = (document.getElementById('qodnetPagCliente' + i)?.value || '').trim();
         const documento = (document.getElementById('qodnetPagDoc' + i)?.value || '').trim();
         if (!cliente || !clientiCRM.includes(cliente)) { alert('⚠️ Scegli il cliente dall\'anagrafica'); return; }
         if (!documento) { alert('⚠️ Scrivi il numero della fattura come appare nel pannello (es. FAT-232-W)'); return; }
-        const righe = (p.righe || []).length ? p.righe : leggiRigheFattura(document.getElementById('qodnetPagRighe' + i)?.value);
+        let righe = (p.righe || []).length ? p.righe : leggiRigheFattura(document.getElementById('qodnetPagRighe' + i)?.value);
         if (!righe.length) { alert('⚠️ Incolla le righe da «Visualizza fattura»: non trovo servizi con periodo e importo'); return; }
         const fine = inAttesa(btn, 'Registrazione...');
         try {
-            await datiCRM();
+            const dati = await datiCRM();
+            const idCliente = cliente === p.nomeCliente ? p.idCliente
+                : ((dati.righe || []).find(r => norm(r.nomeCliente) === norm(cliente)) || {}).idCliente;
+            righe = allineaAlRegistro(righe, (dati.servizi || []).filter(s => idCliente && s.idCliente === idCliente));
             const conferme = proponiConferme({ voci: righe }, cliente);
             const r = await chiama('insert_documento_qodnet', {
                 cliente_nome: cliente, documento, data_documento: p.dataFattura, stato_documento: 'Pagato',

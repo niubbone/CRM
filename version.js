@@ -17,7 +17,7 @@
 // ============================================
 // CAMBIA SOLO QUESTO NUMERO
 // ============================================
-export const VERSION = '4.84.0';
+export const VERSION = '4.84.1';
 // ============================================
 
 // DOPO aver cambiato VERSION sopra:
@@ -75,6 +75,12 @@ export const BUILD_INFO = {
 // CHANGELOG COMPLETO - Aggiungi nuove versioni QUI IN CIMA
 // ============================================
 export const CHANGELOG = [
+  {
+    version: "4.84.1",
+    date: "25/12/2026",
+    type: "fix",
+    changes: [ "QODNET, Pagamenti dalla posta: «Registra» usa il nome del servizio già presente nel registro (es. MailFort), così il rinnovo prolunga la copertura invece di creare un servizio nuovo" ]
+  },
   {
     version: "4.84.0",
     date: "17/12/2026",
